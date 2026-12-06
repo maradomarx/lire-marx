@@ -2349,6 +2349,13 @@
       + (carnet ? '<button class="ac-li" data-act="export" type="button"><span>Télécharger mon carnet</span><span class="ac-li-v">JSON</span></button>' : '')
       + '</div></div>';
 
+    /* La console d'administration (déc. 2026) : la ligne n'existe que pour un
+       modérateur (SHELL.mod, la même table que les administrateurs) ; la page
+       /admin vérifie de toute façon côté serveur. */
+    if(window.SHELL && SHELL.mod && SHELL.mod.isMod()){
+      h += '<div class="ac-sec"><div class="ac-list"><a class="ac-li" href="/admin"><span>Administration</span>' + CHEV + '</a></div></div>';
+    }
+
     h += '<div class="ac-sec"><div class="ac-list"><button class="ac-li ac-li-out" data-act="signout" type="button"><span>Se déconnecter</span></button></div></div>';
 
     h += '<div class="ac-sec">';

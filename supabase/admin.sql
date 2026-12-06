@@ -214,15 +214,19 @@ end $$;
 -- ── l'activité : séries jour par jour et bilans ─────────────────────────
 create or replace function public.lm_admin_stats(p_jours int default 30) returns jsonb
 language plpgsql security definer set search_path = public as $$
-declare nj int := least(greatest(coalesce(p_jours, 30), 7), 365); auj date := lm_aujourdhui(); d0 date; serie jsonb; r jsonb;
+declare nj int := least(greatest(coalesce(p_jours, 30), 7), 365);   -- p_jours = 0 : tout, depuis le premier compte
+ auj date := lm_aujourdhui(); d0 date; serie jsonb; r jsonb;
 begin
   perform lm_admin_garde();
-  d0 := auj - (nj - 1);
+  if coalesce(p_jours, 30) <= 0 then   -- 0 : depuis la création du site (le premier compte)
+    select least(lm_jour_t(min(created_at)), auj - 6) into d0 from auth.users; nj := auj - d0 + 1;
+  else d0 := auj - (nj - 1); end if;
   create temp table if not exists _lm_act (user_id uuid, jour date) on commit drop;
   truncate _lm_act; insert into _lm_act select * from lm_activite() where jour >= least(d0, auj - 30);
   select jsonb_agg(jsonb_build_object(
       'j', to_char(j, 'YYYY-MM-DD'),
       'inscrits', (select count(*) from auth.users where lm_jour_t(created_at) = j),
+      'comptes', (select count(*) from auth.users where lm_jour_t(created_at) <= j),
       'actifs', (select count(distinct user_id) from _lm_act a where a.jour = j),
       'passages', (select count(*) from annotations where lm_jour(created) = j),
       'notes', (select count(*) from public_notes where lm_jour(created) = j),

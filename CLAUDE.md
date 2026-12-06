@@ -12377,5 +12377,7 @@ Reprise de la console de Philo TCG (philotcg.com/admin), à la demande du propri
 - **Le muet** : `lm_sanctions` ; des déclencheurs AVANT insertion sur `public_notes` et `direct_messages` refusent l'écriture (« vous ne pouvez plus écrire jusqu’au… »). Le lecteur lit toujours.
 - **« Actif »** = une trace laissée ce jour-là (passage surligné, note, soutien, message, chapitre fini, booster, carte obtenue) ou une connexion (`lm_activite()`) : le site n'a pas de relevé des visites.
 - **`lm_retours` et `lm_retour_envoyer(genre, texte, contexte)`** sont prêts pour un futur formulaire « Signaler un bug / Proposer une idée » (pas encore sur le site) ; le Kanban les montre déjà.
+- **Toute l'histoire** : `lm_admin_stats(0)` part du premier compte (7 juin 2026). C'est la période par défaut de l'onglet Activité (« Tout », puis 7, 30, 90 j) et celle des courbes de l'Accueil ; la série porte aussi `comptes` (le total à chaque jour). Migration `lm_admin_stats_depuis_le_debut`. Vérifié sur la vraie base : 183 jours, la somme des jours redonne les totaux.
+- **L'entrée** : Mon compte → Compte → « Administration », une ligne qui n'existe que si `SHELL.mod.isMod()` (shell.js, `shell.js?v=35`).
 - **Pas d'alertes ni de tâches automatiques** : le projet (offre gratuite) n'a ni pg_cron ni pg_net.
 - ⚠️ En PL/pgSQL, ne jamais nommer une variable comme une colonne lue (`n` de `cartes_collection`) : « column reference is ambiguous » (payé à la première application).

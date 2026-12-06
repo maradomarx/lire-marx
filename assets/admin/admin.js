@@ -59,7 +59,7 @@
     { k: 'journal', t: 'Journal', p: 'Tout ce que font les administrateurs : sanctions, notes masquées, signalements traités, accès donnés.' },
     { k: 'acces', t: 'Accès', p: 'Qui peut ouvrir cette page, et comment y venir.' }
   ];
-  var S = { v: '', sante: null, nb: { taches: 0, signalements: 0 }, feu: '', tic: null, per: 30, sgTous: false };
+  var S = { v: '', sante: null, nb: { taches: 0, signalements: 0 }, feu: '', tic: null, per: 0, sgTous: false };   // per 0 : tout, depuis la création du site
   var OEUVRES = { 'capital-1': 'Le Capital, livre I', 'capital-2': 'Le Capital, livre II', 'capital-3': 'Le Capital, livre III', 'capital': 'Le Capital',
     'manifeste-parti-communiste': 'Manifeste du parti communiste', 'manifeste': 'Manifeste du parti communiste', 'salaire-prix-profit': 'Salaire, prix et profit',
     'manuscrits-1844': 'Manuscrits de 1844', 'contribution-critique-economie-politique': 'Contribution à la critique de l’économie politique',
@@ -234,7 +234,7 @@
 
   // ------------------------------------------------------------------ ACCUEIL
   async function accueil() {
-    var r = await Promise.all([rpc('lm_admin_sante'), rpc('lm_admin_stats', { p_jours: 14 })]).catch(function (e) { erreur(e); return null; });
+    var r = await Promise.all([rpc('lm_admin_sante'), rpc('lm_admin_stats', { p_jours: 0 })]).catch(function (e) { erreur(e); return null; });
     if (!r || S.v !== 'accueil') return;
     var d = r[0], j = r[1], z = d.site, auj = j.serie[j.serie.length - 1] || {};
     S.sante = d; S.nb.signalements = z.signalements; S.nb.taches = z.signalements + z.retours; S.feu = diagnostic(d).niveau; nav();
@@ -254,12 +254,12 @@
         tuile('Chapitres finis', fr(auj.chapitres), '') +
         tuile('Notes du forum', fr(auj.notes), '') +
         tuile('Messages privés', fr(auj.messages), '') + '</div>') +
-      sect('Les 14 derniers jours', '', '<div class="deux">' + courbe('Lecteurs actifs', j.serie, 'actifs', '--bleu', '', U.lecteurs) + courbe('Nouveaux inscrits', j.serie, 'inscrits', '--violet', '', U.inscrits) + '</div>');
+      sect('Depuis l’ouverture', 'Du ' + jourFr(j.serie[0].j) + ' (le premier compte) à aujourd’hui. Le détail est dans l’onglet <a href="#activite">Activité</a>.', '<div class="deux">' + courbe('Lecteurs actifs', j.serie, 'actifs', '--bleu', '', U.lecteurs) + courbe('Comptes au total', j.serie, 'comptes', '--violet', '', U.inscrits, { niveau: true }) + '</div>');
   }
 
   // ------------------------------------------------------------------ ACTIVITÉ
   async function activite() {
-    $('vueR').innerHTML = '<div class="puces" id="per">' + [7, 30, 90].map(function (p) { return '<button type="button" class="puce" data-per="' + p + '" aria-pressed="' + (S.per === p) + '">' + p + ' j</button>'; }).join('') + '</div>';
+    $('vueR').innerHTML = '<div class="puces" id="per">' + [0, 7, 30, 90].map(function (p) { return '<button type="button" class="puce" data-per="' + p + '" aria-pressed="' + (S.per === p) + '">' + (p ? p + ' j' : 'Tout') + '</button>'; }).join('') + '</div>';
     $('per').onclick = function (e) { var b = e.target.closest('[data-per]'); if (b) { S.per = Number(b.dataset.per); activite(); } };
     var d; try { var r = await Promise.all([rpc('lm_admin_stats', { p_jours: S.per }), rpc('lm_admin_retention').catch(function () { return null; })]); d = r[0]; S.ret = r[1]; } catch (e) { erreur(e); return; }
     if (S.v !== 'activite') return;
@@ -272,7 +272,8 @@
         tuile('Actifs en 7 jours', fr(L.actifs7), pc(L.actifs7, L.comptes) + ' % des comptes') +
         tuile('Actifs en 30 jours', fr(L.actifs30), '') +
         tuile('Fidèles', L.anciens ? pc(L.revenus, L.anciens) + ' %' : '–', L.anciens ? fr(L.revenus) + ' sur ' + fr(L.anciens) + ' anciens comptes' : 'pas encore de comptes de plus de 7 jours') + '</div>') +
-      sect('Jour par jour', '', '<div class="deux">' +
+      sect('Jour par jour', d.serie && d.serie.length ? 'Du ' + jourFr(d.serie[0].j) + (S.per ? '' : ' (le premier compte)') + ' à aujourd’hui, ' + d.serie.length + ' jours.' : '', '<div class="deux">' +
+        courbe('Comptes au total', d.serie, 'comptes', '--violet', '', U.inscrits, { niveau: true }) +
         courbe('Lecteurs actifs', d.serie, 'actifs', '--bleu', '', U.lecteurs) + courbe('Nouveaux inscrits', d.serie, 'inscrits', '--violet', '', U.inscrits) +
         courbe('Passages surlignés', d.serie, 'passages', '--att', '', U.passages) + courbe('Chapitres finis', d.serie, 'chapitres', '--ok', '', U.chapitres) +
         courbe('Notes du forum', d.serie, 'notes', '--non', '', U.notes) + courbe('Messages privés', d.serie, 'messages', '--violet', '', U.messages) +
@@ -945,7 +946,7 @@
     function noter(q, j, d) { JRN.push({ id: JRN.length + 1, quoi: q, detail: d || {}, cree: Date.now(), par: 'maradomarx', cible: j ? { uid: j.uid, pseudo: j.pseudo } : null }); }
     function serie(n) {
       var l = []; for (var i = n - 1; i >= 0; i--) { var d = new Date(now - i * D).toISOString().slice(0, 10), k = (n - i) / n;
-        l.push({ j: d, inscrits: i % 6 === 0 ? 1 : 0, actifs: Math.round(1 + k * 4 + (i % 3)), passages: (i % 4) * 3, notes: i % 9 === 0 ? 1 : 0, messages: i % 5 === 0 ? 2 : 0, chapitres: i % 3, boosters: i % 2 * 5 }); }
+        l.push({ j: d, comptes: Math.round(2 + 19 * k), inscrits: i % 6 === 0 ? 1 : 0, actifs: Math.round(1 + k * 4 + (i % 3)), passages: (i % 4) * 3, notes: i % 9 === 0 ? 1 : 0, messages: i % 5 === 0 ? 2 : 0, chapitres: i % 3, boosters: i % 2 * 5 }); }
       return l;
     }
     function lecteur(uid) { return JR.filter(function (x) { return x.uid === uid; })[0]; }
@@ -958,7 +959,7 @@
           site: { comptes: JR.length, comptes24: 1, comptes7: 2, actifs1: 2, actifs7: 4, signalements: SG.filter(function (x) { return x.statut === 'nouveau'; }).length, retours: RT.filter(function (x) { return x.statut === 'nouveau'; }).length } };
       },
       lm_admin_stats: function (a) {
-        return { jours: a.p_jours || 30, serie: serie(a.p_jours || 30),
+        return { jours: a.p_jours || 183, serie: serie(a.p_jours || 183),
           lecteurs: { comptes: 21, pseudos: 21, confirmes: 20, actifs1: 2, actifs7: 4, actifs30: 16, anciens: 19, revenus: 3 },
           lecture: { passages: 329, annotes: 46, surligneurs: 13, chapitres: 54, lecteurs: 13, oeuvres: [{ w: 'manifeste-parti-communiste', chapitres: 24, lecteurs: 8, passages: 179, notes: 0 }, { w: 'capital-1', chapitres: 21, lecteurs: 6, passages: 40, notes: 1 }, { w: 'salaire-prix-profit', chapitres: 6, lecteurs: 3, passages: 87, notes: 0 }] },
           forum: { notes: 2, reponses: 1, masquees: 1, auteurs: 3, soutiens: 4, signalements: 1 },
