@@ -12365,3 +12365,17 @@ Sixième et dernier volet de la refonte. Le panneau garde sa forme de septembre 
 - Pour tester connecté : semer `sb-<ref>-auth-token` dans localStorage (session à faux JWT, `expires_at` futur) et intercepter `supabase.co` (profils, comptes en `HEAD` avec `content-range`, annotations). Un navigateur neuf par passe.
 - Vérifié à 375 et 1440 px : connexion, inscription, profil, lecture, compte, mot de passe déplié, suppression. Non vérifié : connexion et enregistrement réels, jour et édition à l'image.
 - `shell.css?v=21`, `shell.js?v=34`.
+
+## La console d'administration : liremarx.com/admin (déc. 2026)
+
+Reprise de la console de Philo TCG (philotcg.com/admin), à la demande du propriétaire. `admin.html` à la racine (servi à `/admin`, `noindex` par la balise et par `_headers`), `assets/admin/admin.js` et `assets/admin/admin.css`. Démo sans serveur : `localhost:<port>/admin?demo` (`node tools/serveur.mjs <port>`).
+- **Huit onglets** : Accueil (à traiter, état de la base, la journée, deux courbes), Tâches (Kanban : signalements du forum, bugs et idées), Lecteurs (tous les comptes, la fiche complète, le muet), Activité (rétention par cohorte, courbes, lecture par œuvre, forum, messages, Marx TCG), Modération (signalements, 60 dernières notes du forum à masquer ou rétablir, lecteurs muets), Serveur, Journal, Accès.
+- **Les morceaux génériques sont recopiés tels quels de la console de Philo** (graphiques, Kanban, rétention, porte ; chaque bloc dit de quelles lignes de `cartes/admin.js` il vient) ; le reste est propre à Lire Marx. La feuille est celle de Philo, avec en fin de fichier la palette « sombre-chaude » et les polices du site.
+- **Serveur** : `supabase/admin.sql`, appliqué le 6 déc. 2026 (migrations `lm_admin_console`, `lm_admin_stats_variable`), éprouvé sur la vraie base dans des transactions annulées (toutes les lectures, muet qui bloque un message puis se lève, non-administrateur refusé). Fonctions `lm_admin_*`, toutes gardées par `lm_admin_garde()`.
+- **Les administrateurs SONT les modérateurs** (table `moderators`, qui gagne `depuis` et `par`) : l'onglet Accès remplace l'insertion à la main au tableau de bord, et donner l'accès donne aussi « Masquer » sur le forum.
+- **`reports` gagne un statut de tâche** (`statut`, `priorite`, `ordre`, `note`, `maj`) ; un déclencheur tient `statut` et `resolved` d'accord : le site n'a rien à changer.
+- **Le muet** : `lm_sanctions` ; des déclencheurs AVANT insertion sur `public_notes` et `direct_messages` refusent l'écriture (« vous ne pouvez plus écrire jusqu’au… »). Le lecteur lit toujours.
+- **« Actif »** = une trace laissée ce jour-là (passage surligné, note, soutien, message, chapitre fini, booster, carte obtenue) ou une connexion (`lm_activite()`) : le site n'a pas de relevé des visites.
+- **`lm_retours` et `lm_retour_envoyer(genre, texte, contexte)`** sont prêts pour un futur formulaire « Signaler un bug / Proposer une idée » (pas encore sur le site) ; le Kanban les montre déjà.
+- **Pas d'alertes ni de tâches automatiques** : le projet (offre gratuite) n'a ni pg_cron ni pg_net.
+- ⚠️ En PL/pgSQL, ne jamais nommer une variable comme une colonne lue (`n` de `cartes_collection`) : « column reference is ambiguous » (payé à la première application).

@@ -111,3 +111,11 @@
 # rend le logo ne doit pas être indexée.
 /tools/*
   X-Robots-Tag: noindex
+
+# LA CONSOLE D'ADMINISTRATION (déc. 2026) : une page interne, jamais dans l'index.
+/admin
+  X-Robots-Tag: noindex, nofollow
+/admin.html
+  X-Robots-Tag: noindex, nofollow
+/assets/admin/*
+  X-Robots-Tag: noindex
