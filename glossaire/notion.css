@@ -102,6 +102,13 @@ body{background:var(--bg);color:var(--text);font-family:var(--f-ui);
   text-decoration:none;text-underline-offset:3px;}
 .nt-liens a:hover{text-decoration:underline;}
 
+/* ── Ce qu'en dit la recherche : des références, donc le titre puis la notice ── */
+.nt-appareil .nt-bloc--etudes{grid-column:1/-1;}
+.nt-etudes{gap:10px;}
+.nt-etudes li{display:flex;flex-direction:column;gap:1px;}
+.nt-etudes span{font-size:.84rem;line-height:1.5;color:var(--muted);}
+.nt-appareil .nt-etudes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px 28px;}
+
 /* ── Chez Debord : le renvoi au site frère ──
    Pleine largeur dans l'appareil (c'est un autre livre, pas une pièce de
    l'atelier), une thèse par ligne, sa glose dessous. Le lien du texte

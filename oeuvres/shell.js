@@ -210,6 +210,7 @@
     biblio: '<path d="M2.5 17.5h15"/><path d="M4 6v11.5M6.6 6v11.5M4 6h2.6"/><path class="i-tire" d="M8.8 3.5h3v14h-3z"/><path d="M13.6 6.4l2.5-.6 2.4 11.1-2.5.6z"/>',
     glossaire: '<rect x="3" y="3" width="14" height="14" rx="1.6"/><path class="i-lettre" d="M6.6 14.2L10 5.8l3.4 8.4M7.9 11.1h4.2"/>',
     agregation: '<path d="M3.5 17h7.5"/><g class="i-plume"><path d="M16.8 3c-4.1.4-7.8 3.9-9.2 9.2l-.8 3.3 3.3-1.2c4.5-1.8 6.7-5.9 6.7-11.3z"/><path d="M6.9 15.4l6.1-6.6"/></g>',
+    etudes: '<path d="M3 4.5h7.5v11H3zM5 7.5h3.5M5 10h3.5"/><g class="i-loupe"><circle cx="13.2" cy="10.6" r="3.3"/><path d="M15.6 13l2.2 2.4"/></g>',
     forum: '<path d="M2.5 4h10v6.6H7.2L4 13.2v-2.6H2.5z"/><path class="i-reponse" d="M15 7.6h2.5v5.8H16v2.4l-3-2.4H9.5v-1.6"/>',
     carnet: '<rect x="4" y="2.5" width="12.5" height="15" rx="1.4"/><path d="M6.6 2.5v15"/><path class="i-signet" d="M11.6 2.5v7.4l1.6-1.3 1.6 1.3V2.5"/>',
     messages: '<rect x="2.5" y="4.5" width="15" height="11" rx="1.4"/><path class="i-rabat" d="M3 5.3l7 5.5 7-5.5"/>',
@@ -256,7 +257,9 @@
            atteignable que par le pied de page. Elle suit les deux outils du
            corpus parce qu'elle en est un usage : lire l'œuvre pour l'épreuve. */
         '<a class="sb-item" href="/agregation-2027" data-act="agregation">' + IC('agregation') + '<span class="sb-l">Agrégation 2027</span></a>' +
-'<a class="sb-item" href="/oeuvres/forum" data-act="forum">' + IC('forum') + '<span class="sb-l">Forum</span></a>' +
+        /* « Études sur Marx » : le catalogue de la recherche (tools/etudes.mjs). */
+        '<a class="sb-item" href="/etudes-sur-marx" data-act="etudes">' + IC('etudes') + '<span class="sb-l">Études sur Marx</span></a>' +
+        '<a class="sb-item" href="/oeuvres/forum" data-act="forum">' + IC('forum') + '<span class="sb-l">Forum</span></a>' +
         /* le carnet est le pendant PRIVÉ du forum : là-bas
            les notes partagées, ici les vôtres — d'où sa place juste en
            dessous. */
@@ -541,6 +544,7 @@
     /* La page-carrefour ET les commentaires guidés, qui en dépendent. */
     var agBtn = sb.querySelector('[data-act="agregation"]');
     if(/^\/agregation-2027$/.test(here) || /^\/commentaires\//.test(here)) mark(agBtn);
+    if(/^\/etudes-sur-marx$/.test(here)) mark(sb.querySelector('[data-act="etudes"]'));
     var marxBtn = sb.querySelector('[data-act="marx"]');
     if(/^\/karl-marx$/.test(here)) mark(marxBtn);
     var aproposBtn = sb.querySelector('[data-act="apropos"]');

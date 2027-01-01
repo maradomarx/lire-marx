@@ -289,6 +289,8 @@ const SITE_PAGES = [
   { file: 'a-propos.html',             url: '/a-propos',               priority: '0.6', changefreq: 'yearly' },
   /* /karl-marx — la page-pilier sur l'homme : page-FICHIER, sans slash. */
   { file: 'karl-marx.html',            url: '/karl-marx',              priority: '0.9', changefreq: 'monthly' },
+  /* /etudes-sur-marx — le catalogue de la recherche (tools/etudes.mjs). */
+  { file: 'etudes-sur-marx.html',      url: '/etudes-sur-marx',        priority: '0.8', changefreq: 'monthly' },
   /* /mentions-legales — page-FICHIER elle aussi. Priorité basse : ce n'est
      pas une page qu'on cherche, mais elle doit rester trouvable. */
   { file: 'mentions-legales.html',     url: '/mentions-legales',       priority: '0.3', changefreq: 'yearly' }
@@ -390,6 +392,39 @@ function blocDebord(liste, cls = '') {
       <p>Guy Debord reprend ce passage dans <i>La Société du spectacle</i> (1967). Le site frère, <a href="${DEBORD}/">Lire Debord</a>, l’explique thèse par thèse.</p>
       <ul class="nt-liens nt-debord">
 ${liste.map(([n, d]) => `        <li><a href="${DEBORD_THESE(n)}">Thèse ${n} →</a><span>${d}</span></li>`).join('\n')}
+      </ul>
+    </div>`;
+}
+
+/* ── CE QU'EN DIT LA RECHERCHE ────────────────────────────────────────
+   Quelques études sur la notion, et le renvoi au catalogue. Le choix est fait
+   par tools/etudes.mjs (etudes/catalogue.json, `notions`), jamais ici : la
+   notion ET Marx dans le titre. Sous deux études, pas de bloc. */
+const ETUDES = JSON.parse(readFileSync('etudes/catalogue.json', 'utf8'));
+const ETUDE = new Map(ETUDES.etudes.map((x) => [x.id, x]));
+for (const k of Object.keys(ETUDES.notions))
+  if (!existsSync(`glossaire/${k}.html`))
+    throw new Error(`Études : aucune page de notion « ${k} » (table NOTIONS de tools/etudes.mjs)`);
+function blocEtudes(notions, max) {
+  const cles = notions.filter((k) => ETUDES.notions[k]);
+  /* une de chaque notion à tour de rôle : la première n'évince pas les autres */
+  const ids = [];
+  for (let i = 0; i < 4; i++) for (const k of cles) {
+    const id = ETUDES.notions[k].ids[i];
+    if (id && !ids.includes(id)) ids.push(id);
+  }
+  if (ids.length < 2) return '';
+  const e = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const lis = ids.slice(0, max).map((id) => {
+    const x = ETUDE.get(id);
+    return `        <li><a href="${e(x.u)}" target="_blank" rel="noopener">${e(x.t)}</a><span>${e(x.a.slice(0, 2).join(', '))}${x.a.length > 2 ? ' et al.' : ''}${x.r ? `, <i>${e(x.r)}</i>` : ''}, ${x.y}${x.l ? ' · accès libre' : ''}</span></li>`;
+  });
+  const tout = cles.length === 1 ? `/etudes-sur-marx#notion=${cles[0]}` : '/etudes-sur-marx';
+  return `    <div class="nt-bloc nt-bloc--etudes">
+      <p class="nt-bloc-t">Ce qu’en dit la recherche</p>
+      <ul class="nt-liens nt-etudes">
+${lis.join('\n')}
+        <li><a href="${tout}">Toutes les études →</a></li>
       </ul>
     </div>`;
 }
@@ -528,6 +563,7 @@ const PIED_PAGES = [
   'karl-marx.html',
   'a-propos.html',
   'mentions-legales.html',
+  'etudes-sur-marx.html',
   'oeuvres/capital-1.html',
   'oeuvres/manuscrits-1844.html',
   'oeuvres/manifeste.html',
@@ -629,6 +665,7 @@ ${lien('/karl-marx', 'Qui était Karl Marx')}
 ${lien('/glossaire/', 'L’abécédaire de Marx')}
 ${lien('/jeu/', 'Le circuit du capital')}
 ${lien('/cartes/', 'Marx TCG, le jeu de cartes')}
+${lien('/etudes-sur-marx', 'Les études sur Marx')}
 ${lien('/agregation-2027', 'Marx à l’agrégation 2027')}
         </ul>
       </div>
@@ -1686,6 +1723,7 @@ ${(() => {
 ${outils.map((o) => `        <li><a href="${o.url}">${o.label}</a></li>`).join('\n')}
       </ul>
     </div>
+${blocEtudes([t.id], 4)}
 ${blocDebord(DEBORD_NOTIONS[t.id])}
   </div>
 
@@ -1707,7 +1745,7 @@ ${neuf ? '' : monde}
 </main>
 ${PIED}
 <script src="/config.js"></script>
-<script src="/oeuvres/shell.js?v=35"></script>
+<script src="/oeuvres/shell.js?v=36"></script>
 <script src="/oeuvres/shell-social.js?v=2"></script>
 <script>installShell({ workTitle: 'Glossaire', tabs: [] });</script>
 ${da && da.fond ? `<script src="/glossaire/fond.js?v=${hashV('glossaire/fond.js')}" defer></script>\n` : ''}${aScene || neuf ? `<script src="/glossaire/monde-driver.js?v=${hashV('glossaire/monde-driver.js')}" defer></script>` : ''}
@@ -1870,7 +1908,7 @@ ${voisines.map((v) => `      <a href="${v.href}">${v.nom}</a>`).join('\n')}
 </main>
 ${PIED}
 <script src="/config.js"></script>
-<script src="/oeuvres/shell.js?v=35"></script>
+<script src="/oeuvres/shell.js?v=36"></script>
 <script src="/oeuvres/shell-social.js?v=2"></script>
 <script>installShell({ workTitle: 'Glossaire', tabs: [] });</script>
 </body>
@@ -2024,6 +2062,7 @@ ${PIED}
         notions.length ? bloc('Les notions qu’il établit', `      <ul class="nt-liens">\n${notions.map((x) => `        <li><a href="${x.href}">${decode(x.affiche || x.nom)}</a></li>`).join('\n')}\n      </ul>`) : '',
         dates.length ? bloc('Ce qu’il raconte', `      <ol class="ch-dates">\n${dates.map((e) => `        <li><span class="y">${e.year}</span><span>${nu(e.title)}</span></li>`).join('\n')}\n      </ol>`) : '',
         (labo || marche) ? bloc('Le voir fonctionner', `      <ul class="nt-liens">\n${labo ? `        <li><a href="${labo.url}">${labo.label} — le laboratoire</a></li>\n` : ''}${marche ? `        <li><a href="${marche.url}">Marche ${marche.n} du cheminement : ${marche.label}</a></li>\n` : ''}      </ul>`) : '',
+        blocEtudes(notions.map((x) => x.href.split('/').pop()), 3),
         blocDebord(DEBORD_CHAPITRES[c.rn]),
       ].filter(Boolean).join('\n');
 
@@ -2108,7 +2147,7 @@ ${marge}
 </main>
 ${PIED}
 <script src="/config.js"></script>
-<script src="/oeuvres/shell.js?v=35"></script>
+<script src="/oeuvres/shell.js?v=36"></script>
 <script src="/oeuvres/shell-social.js?v=2"></script>
 <script>installShell({ workTitle: 'Le Capital', tabs: [] });</script>
 </body>
@@ -2174,7 +2213,7 @@ ${AFFICHAGE}
 </head>`;
   const piedCm = (workTitle) => `${PIED}
 <script src="/config.js"></script>
-<script src="/oeuvres/shell.js?v=35"></script>
+<script src="/oeuvres/shell.js?v=36"></script>
 <script src="/oeuvres/shell-social.js?v=2"></script>
 <script>installShell({ workTitle: '${workTitle}', tabs: [] });</script>
 <script src="/commentaires/agregation.js?v=${hashV('commentaires/agregation.js')}" defer></script>
@@ -2741,6 +2780,7 @@ for (const [file, oeuvre] of [['oeuvres/capital-1.html', 'Le Capital'],
     ['Mon carnet', 'Vos passages et vos notes', '/oeuvres/carnet', 'surlignages annotations notes'],
     ['Messages', 'Vos conversations privées', '/oeuvres/messages', 'messagerie contacts'],
     ['Karl Marx', 'Sa vie, ses idées, ses livres, par où le lire', '/karl-marx', 'biographie vie exil trèves londres idées principales théorie philosophie livres œuvres commencer'],
+    ['Les études sur Marx', 'La recherche en français : articles, livres, thèses', '/etudes-sur-marx', 'recherche universitaire bibliographie articles livres thèses colloques commentateurs études marxiennes hal openalex accès libre'],
     ['À propos', 'Qui tient Lire Marx, et comment', '/a-propos', 'auteur sources méthode contact'],
     ['CGU & confidentialité', 'Mentions légales et règles du site', '/mentions-legales', 'cgu rgpd confidentialité règles'],
     ['Marx à l’agrégation 2027', 'Le programme, le commentaire, l’œuvre', '/agregation-2027', 'agrégation concours programme 2027 épreuve histoire de la philosophie commentaire de texte plotin'],

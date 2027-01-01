@@ -12381,3 +12381,17 @@ Reprise de la console de Philo TCG (philotcg.com/admin), à la demande du propri
 - **L'entrée** : Mon compte → Compte → « Administration », une ligne qui n'existe que si `SHELL.mod.isMod()` (shell.js, `shell.js?v=35`).
 - **Pas d'alertes ni de tâches automatiques** : le projet (offre gratuite) n'a ni pg_cron ni pg_net.
 - ⚠️ En PL/pgSQL, ne jamais nommer une variable comme une colonne lue (`n` de `cartes_collection`) : « column reference is ambiguous » (payé à la première application).
+
+## Les études sur Marx : `/etudes-sur-marx` (mission `etudes-sur-marx`, janv. 2027)
+
+Demande du propriétaire : « un outil qui centralise toute la recherche autour et à propos de Marx ». Arbitrage : **le français d'abord**. Un catalogue de références (1 009 études, 450 « voisines »), cherchable par titre, auteur, revue, thème, type, œuvre, période et accès libre.
+
+- **`tools/etudes.mjs`** (à la main, pas une étape de build) relève HAL et OpenAlex, trie, et écrit `etudes/catalogue.json` plus ce qui se lit sans script dans `etudes-sur-marx.html` (marqueurs `ETUDES:`). Puis `node tools/gen-seo.mjs`, qui pose les blocs. `build` reconstruit sans réseau depuis le dernier relevé (dossier temporaire du système). Derrière un proxy : `node --use-env-proxy`.
+- **On publie des références et des liens, jamais un résumé ni un extrait** (droits des auteurs).
+- **Le tri** : `f: 2` = Marx ou le marxisme dans le titre (affiché par défaut) ; `f: 1` = dans les mots-clés seulement (« Études voisines »). Le résumé ne suffit pas : il faisait entrer le « générateur de Marx » des électriciens. Les AUTRES Marx (William, Leo, Roger, Harpo…) sont effacés du texte avant la recherche (`AUTRES`).
+- **Thèmes, œuvres et notions viennent de règles** sur le titre et les mots-clés ; la page le dit. Un titre abîmé, un hors-sujet ou un oubli se corrige dans **`etudes/main.json`** (`corriger`, `exclure`, `ajouter`), jamais dans le catalogue.
+- **« Ce qu'en dit la recherche »** (`blocEtudes` de gen-seo) : sur les pages de notion (4 au plus) et de chapitre (3 au plus), des études qui nomment la notion ET Marx dans leur titre. Sous deux, pas de bloc. Une clé de `NOTIONS` sans page fait échouer la génération.
+- `ligne()` est écrite DEUX fois (l'outil et la page) : les deux bougent ensemble. L'adresse retient les filtres (`#theme=`, `#oeuvre=`, `#notion=`, `#q=`…).
+- **OpenAlex** : sans clé, on n'a que la première page de chaque requête (les 200 plus citées). Avec une clé gratuite, tout le reste (environ 5 900 notices en français) : `OPENALEX_API_KEY=… node tools/etudes.mjs`. **Branche écrite, pas éprouvée.** La clé ne se commite jamais.
+- **theses.fr et Isidore** ne répondaient pas depuis le cloud (connexion coupée) : à essayer depuis le PC.
+- `shell.js?v=36`. ⚠️ Un clone superficiel fausse les `lastmod` du sitemap (ils viennent de `git log`) : `git fetch --unshallow` avant gen-seo.

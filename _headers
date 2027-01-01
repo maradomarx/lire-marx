@@ -119,3 +119,7 @@
   X-Robots-Tag: noindex, nofollow
 /assets/admin/*
   X-Robots-Tag: noindex
+
+# Le catalogue de /etudes-sur-marx : des données, la page seule est à trouver.
+/etudes/*
+  X-Robots-Tag: noindex

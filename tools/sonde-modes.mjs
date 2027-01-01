@@ -29,7 +29,7 @@ const opt = n => { const a = process.argv.find(x => x.startsWith('--' + n + '=')
 const flag = n => process.argv.includes('--' + n);
 
 const PAGES = (opt('pages') || [
-  '/', '/karl-marx', '/a-propos', '/mentions-legales', '/agregation-2027',
+  '/', '/karl-marx', '/a-propos', '/mentions-legales', '/etudes-sur-marx', '/agregation-2027',
   '/oeuvres/bibliotheque', '/oeuvres/capital-1', '/oeuvres/manuscrits-1844', '/oeuvres/manifeste',
   '/oeuvres/contribution-1859', '/oeuvres/salaire-prix-profit', '/oeuvres/18-brumaire',
   '/oeuvres/forum', '/oeuvres/carnet', '/oeuvres/messages',

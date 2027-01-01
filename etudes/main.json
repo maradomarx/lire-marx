@@ -1,0 +1,19 @@
+{
+  "_": "LES ARBITRAGES À LA MAIN de /etudes-sur-marx (tools/etudes.mjs). `exclure` : identifiants retirés du catalogue (hors sujet que les règles laissent passer). `ajouter` : références absentes des deux sources, au format du catalogue ({id,t,a,y,k,r,u,l}). `corriger` : champs remplacés, par identifiant (un titre abîmé dans la source). Après une retouche : node tools/etudes.mjs build, puis node tools/gen-seo.mjs.",
+  "exclure": [],
+  "ajouter": [],
+  "corriger": {
+    "oa:W2033129333": {
+      "t": "La théorie de la valeur de Marx : une réinterprétation"
+    },
+    "hal:hal-02485518": {
+      "t": "Fétichisme de la marchandise et ontologie sociale chez Marx : interprétation essentialiste versus interprétation constructiviste"
+    },
+    "hal:hal-02539282": {
+      "t": "Marx et Engels face à la question de l'esclavage"
+    },
+    "hal:hal-02487365": {
+      "t": "« Le règne de la nécessité » borne-t-il l'émancipation sociale ? Deux lectures croisées de l'utopie communiste chez Marx"
+    }
+  }
+}
