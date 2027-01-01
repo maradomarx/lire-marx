@@ -72,6 +72,17 @@
 .ou-q input:hover{border-color:var(--const);}
 .ou-q input:focus{outline:2px solid var(--ink);outline-offset:-1px;}
 
+/* ── La langue : le français seul, sauf si l'on demande plus ── */
+.lg{display:flex;flex-wrap:wrap;gap:4px;width:max-content;max-width:100%;margin-top:14px;padding:4px;border:1px solid var(--line);border-radius:12px;transition:opacity .2s;}
+.lg[aria-busy]{opacity:.55;}
+.lg button{min-height:36px;padding:0 14px;border:0;border-radius:8px;background:none;color:var(--muted);font-size:.9rem;font-weight:500;white-space:nowrap;transition:color .15s,background .15s;}
+.lg i{font-style:normal;font-weight:400;font-size:.8rem;color:var(--const);margin-left:7px;font-variant-numeric:tabular-nums;}
+.lg button:hover{color:var(--ink);}
+.lg button[aria-pressed="true"]{background:var(--ink);color:var(--bg);}
+.lg button[aria-pressed="true"] i{color:inherit;}
+.lg button:focus-visible{outline:2px solid var(--ink);outline-offset:2px;}
+.lg-e{margin:10px 0 0;font-size:.92rem;color:var(--red-text);}
+
 .sel{position:relative;display:inline-flex;}
 .sel select{-webkit-appearance:none;appearance:none;height:38px;max-width:150px;padding:0 34px 0 14px;border:1px solid var(--line);border-radius:10px;background:transparent;color:var(--ink);font-size:.88rem;font-weight:500;text-overflow:ellipsis;cursor:pointer;}
 .sel select option{background:var(--card);color:var(--ink);}
@@ -231,6 +242,8 @@
   .co-p span:not(:nth-child(2)):not(:nth-child(3)),.co-p span:last-child{display:none;}
   .co-x .pair{display:none;}
   .ths ul{grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 20px;}
+  .lg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:auto;} .lg button{padding:0 8px;font-size:.84rem;} .lg i{display:block;margin:0;}
+  .lg button{min-height:48px;}
   .et-types{margin-inline:-18px;padding-inline:18px;}
   .ou-f{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));}
   .ou-f .sel,.ou-f select,.tri{width:100%;max-width:none;}
@@ -244,7 +257,7 @@
 @media (pointer:coarse){
   .sel select,.ca{height:46px;min-height:46px;}
   .et-tout,.fi-act>*{min-height:46px;}
-  .et-types button{min-height:48px;}
+  .et-types button{min-height:48px;} .lg button{min-height:46px;}
   .et-fil a,.et-cols a{display:inline-block;padding:12px 0;margin:-12px 0;}
   .fi-a a,.fi-l a{display:inline-block;padding:6px 0;margin:-6px 0;}
 }
@@ -261,4 +274,4 @@
 @media (max-width:1100px) and (prefers-reduced-motion:no-preference){@keyframes fi-vient{from{opacity:0;transform:translateY(60px);}}}
 @media (prefers-reduced-motion:reduce){.et *,.et *::before,.et *::after{transition:none!important;}}
 /* sans script : la courbe, la liste, les chiffres et les questions se lisent */
-html:not(.js-et) :is(.co-r,.ou-q,.ou-f,.et-types,.et-plus,.ca--l,.ths){display:none!important;}
+html:not(.js-et) :is(.lg,.co-r,.ou-q,.ou-f,.et-types,.et-plus,.ca--l,.ths){display:none!important;}

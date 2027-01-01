@@ -467,6 +467,60 @@ html:not(.no-anim) .hs-hero.lit .hs-hint{opacity:1;transition-delay:.62s;}
   .hs-gl-count{white-space:normal;}
 }
 
+/* — LES ÉTUDES —
+   Un siècle et demi de parutions, d'un seul trait. Le défilement est le
+   temps qui passe (html.js-etudes, etudesTemps() dans home.js) : --t court
+   d'année en année, chaque barre se lève quand il l'atteint, le compteur
+   additionne, et les cinq livres s'encrent à leur date. --t vaut 999 par
+   défaut : sans script ni mouvement, la courbe est entière. */
+.hs-etudes{position:relative;padding:clamp(56px,8vh,96px) clamp(24px,5vw,80px);
+  border-top:1px solid var(--border);overflow:clip;}
+.hs-et-head{display:flex;align-items:flex-end;justify-content:space-between;gap:20px 40px;flex-wrap:wrap;}
+.hs-et-head>div{flex:1 1 420px;}
+.hs-et-head .hs-sec-h{margin-bottom:12px;}
+.hs-et-n{margin:0;text-align:right;}
+.hs-et-n b{display:block;font-family:'Fraunces',serif;font-weight:900;font-size:clamp(2.6rem,5.6vw,4.4rem);
+  line-height:1;letter-spacing:-.035em;color:var(--text);font-variant-numeric:tabular-nums lining-nums;}
+.hs-et-n>span{display:block;margin-top:8px;font-size:.9rem;color:var(--muted);}
+.hs-et-n span span{display:inline-block;min-width:2.5em;text-align:left;font-family:'Fraunces',serif;font-style:italic;font-weight:500;font-size:1.06rem;color:var(--gold);font-variant-numeric:tabular-nums lining-nums;}
+.hs-et-c{position:relative;margin-top:clamp(30px,4vw,48px);padding-top:18px;}
+.hs-et-b{display:flex;align-items:flex-end;height:clamp(150px,24vw,290px);border-bottom:1px solid var(--muted);}
+.hs-et-b i{flex:1;height:100%;margin-right:clamp(.5px,.14vw,2px);display:flex;flex-direction:column;justify-content:flex-end;
+  transform-origin:0 100%;transform:scaleY(clamp(0,(var(--t,999) - var(--i)) * .14,1));}
+.hs-et-b i::before,.hs-et-b i::after{content:"";}
+.hs-et-b i::before{height:calc(var(--b) * 100%);background:rgba(var(--gold-rgb),.42);}
+.hs-et-b i::after{height:calc(var(--a) * 100%);background:var(--accent);}
+.hs-et-r span{position:absolute;top:0;bottom:26px;width:1px;background:linear-gradient(transparent,var(--gold) 30%);
+  transform-origin:0 100%;transform:scaleY(clamp(0,(var(--t,999) - var(--i)) * .1,1));}
+.hs-et-x{position:relative;height:18px;margin:8px 0 0;font-size:.76rem;color:var(--muted);font-variant-numeric:tabular-nums lining-nums;}
+.hs-et-x span{position:absolute;transform:translateX(-50%);}
+.hs-et-x span:first-child{transform:none;}
+.hs-et-leg{display:flex;flex-wrap:wrap;gap:4px 22px;margin:10px 0 0;font-size:.8rem;color:var(--muted);}
+.hs-et-leg span::before{content:"";display:inline-block;width:10px;height:10px;margin-right:8px;background:var(--accent);}
+.hs-et-leg span+span::before{background:rgba(var(--gold-rgb),.42);}
+/* les livres : des notices, pas des cartes — l'année en Fraunces or */
+.hs-et-list{list-style:none;margin:34px 0 0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0 clamp(18px,2.4vw,34px);}
+.hs-et-l{--p:clamp(0,(var(--t,999) - var(--i)) * .14,1);position:relative;display:block;height:100%;padding:16px 0 8px;color:inherit;text-decoration:none;}
+.hs-et-l::before{content:"";position:absolute;left:0;right:0;top:0;height:1px;background:var(--gold);transform:scaleX(var(--p));transform-origin:0 50%;}
+.hs-et-l::after{content:"";position:absolute;inset:0 0 auto;height:1px;background:var(--border);}
+.hs-et-l b{display:block;font-family:'Fraunces',serif;font-style:italic;font-weight:500;font-size:1.5rem;line-height:1;color:var(--gold);font-variant-numeric:lining-nums;transform:translateY(calc((1 - var(--p)) * 8px));}
+@supports (color:color-mix(in srgb,red,blue)){
+  .hs-et-l b{color:color-mix(in srgb,var(--gold) calc(var(--p) * 100%),var(--muted));}
+  .hs-et-t{color:color-mix(in srgb,var(--text) calc(var(--p) * 100%),var(--muted));}
+}
+.hs-et-t{display:block;margin-top:12px;font-family:'Fraunces',serif;font-weight:900;font-size:1.12rem;line-height:1.2;letter-spacing:-.02em;text-wrap:balance;}
+.hs-et-a{display:block;margin-top:6px;font-size:.88rem;color:var(--muted);}
+.hs-et-l:hover .hs-et-t{text-decoration:underline 1px;text-underline-offset:4px;}
+.hs-et-l:focus-visible{outline:2px solid var(--gold);outline-offset:4px;border-radius:4px;}
+@media(max-width:900px){
+  .hs-et-n{text-align:left;}
+  .hs-et-list{grid-template-columns:1fr;}
+  .hs-et-l{display:grid;grid-template-columns:4.2em minmax(0,1fr);padding:16px 0;}
+  .hs-et-l b{grid-row:1/span 2;font-size:1.3rem;line-height:1.1;}
+  .hs-et-t{margin-top:0;}
+  .hs-et-x span:nth-child(2n){display:none;}
+}
+
 /* — QUESTIONS FRÉQUENTES —
    Une colonne de dépliants, à la grammaire de carte de la maison (surface,
    liseré, rayon 16, survol vers l'or). Les réponses sont DANS le HTML même
@@ -1837,6 +1891,29 @@ html.js-t3 .hs-t3-lueur{opacity:var(--glow,0);}
       <p class="hs-gl-more"><a class="btn-outline" href="/glossaire/">Ouvrir l'abécédaire<span class="btn-ar" aria-hidden="true">→</span></a></p>
     </section>
 
+    <!-- ③ ter Les études — les livres, les mots, puis ce qu'on en a écrit. Tout
+         ce qui est chiffré ou listé est DÉRIVÉ par tools/etudes.mjs (marqueurs
+         ACCUEIL-ETUDES). Mouvement : etudesTemps() dans home.js — les années
+         passent, la courbe monte avec elles. -->
+    <section class="hs-etudes" id="etudes" aria-labelledby="etudes-h">
+      <div class="hs-et-head">
+        <div>
+          <p class="hs-sec-label">La recherche</p>
+          <h2 class="hs-sec-h" id="etudes-h">Ce qu'on a écrit sur Marx</h2>
+          <p class="hs-gl-lede reveal"><!-- ACCUEIL-ETUDES:LEDE:DÉBUT -->Articles, livres et thèses, de 1882 à aujourd’hui&nbsp;: 5 802 en français, 8 420 en anglais, 4 907 en allemand. Par thème, par auteur ou par notion, avec le lien vers le texte quand il est en accès libre.<!-- ACCUEIL-ETUDES:LEDE:FIN --></p>
+        </div>
+        <p class="hs-et-n"><b id="hsEtN"><!-- ACCUEIL-ETUDES:TOTAL:DÉBUT -->19 129<!-- ACCUEIL-ETUDES:TOTAL:FIN --></b><span>études jusqu'en <span id="hsEtAn"><!-- ACCUEIL-ETUDES:AN:DÉBUT -->2026<!-- ACCUEIL-ETUDES:AN:FIN --></span></span></p>
+      </div>
+      <div class="hs-et-c" id="hsEtC" aria-hidden="true">
+        <div class="hs-et-r"><!-- ACCUEIL-ETUDES:REPERES:DÉBUT --><span style="--i:28;left:19.39%"></span><span style="--i:68;left:46.60%"></span><span style="--i:85;left:58.16%"></span><span style="--i:113;left:77.21%"></span><span style="--i:132;left:90.14%"></span><!-- ACCUEIL-ETUDES:REPERES:FIN --></div>
+        <div class="hs-et-b"><!-- ACCUEIL-ETUDES:BARRES:DÉBUT --><i style="--i:0;--a:0.000;--b:0.009" data-c="6"></i><i style="--i:1;--a:0.000;--b:0.000" data-c="6"></i><i style="--i:2;--a:0.003;--b:0.002" data-c="9"></i><i style="--i:3;--a:0.000;--b:0.000" data-c="9"></i><i style="--i:4;--a:0.003;--b:0.000" data-c="11"></i><i style="--i:5;--a:0.000;--b:0.003" data-c="13"></i><i style="--i:6;--a:0.000;--b:0.006" data-c="17"></i><i style="--i:7;--a:0.000;--b:0.000" data-c="17"></i><i style="--i:8;--a:0.000;--b:0.000" data-c="17"></i><i style="--i:9;--a:0.002;--b:0.002" data-c="19"></i><i style="--i:10;--a:0.000;--b:0.002" data-c="20"></i><i style="--i:11;--a:0.000;--b:0.005" data-c="23"></i><i style="--i:12;--a:0.003;--b:0.000" data-c="25"></i><i style="--i:13;--a:0.002;--b:0.003" data-c="28"></i><i style="--i:14;--a:0.000;--b:0.005" data-c="31"></i><i style="--i:15;--a:0.000;--b:0.009" data-c="37"></i><i style="--i:16;--a:0.008;--b:0.008" data-c="47"></i><i style="--i:17;--a:0.000;--b:0.009" data-c="53"></i><i style="--i:18;--a:0.003;--b:0.003" data-c="57"></i><i style="--i:19;--a:0.003;--b:0.012" data-c="67"></i><i style="--i:20;--a:0.009;--b:0.011" data-c="80"></i><i style="--i:21;--a:0.005;--b:0.002" data-c="84"></i><i style="--i:22;--a:0.000;--b:0.003" data-c="86"></i><i style="--i:23;--a:0.006;--b:0.005" data-c="93"></i><i style="--i:24;--a:0.002;--b:0.006" data-c="98"></i><i style="--i:25;--a:0.003;--b:0.003" data-c="102"></i><i style="--i:26;--a:0.002;--b:0.006" data-c="107"></i><i style="--i:27;--a:0.003;--b:0.006" data-c="113"></i><i style="--i:28;--a:0.005;--b:0.008" data-c="121"></i><i style="--i:29;--a:0.005;--b:0.008" data-c="129"></i><i style="--i:30;--a:0.005;--b:0.009" data-c="138"></i><i style="--i:31;--a:0.003;--b:0.008" data-c="145"></i><i style="--i:32;--a:0.003;--b:0.009" data-c="153"></i><i style="--i:33;--a:0.002;--b:0.012" data-c="162"></i><i style="--i:34;--a:0.002;--b:0.011" data-c="170"></i><i style="--i:35;--a:0.003;--b:0.005" data-c="175"></i><i style="--i:36;--a:0.002;--b:0.005" data-c="179"></i><i style="--i:37;--a:0.002;--b:0.006" data-c="184"></i><i style="--i:38;--a:0.003;--b:0.008" data-c="191"></i><i style="--i:39;--a:0.005;--b:0.006" data-c="198"></i><i style="--i:40;--a:0.006;--b:0.017" data-c="213"></i><i style="--i:41;--a:0.002;--b:0.017" data-c="225"></i><i style="--i:42;--a:0.000;--b:0.023" data-c="240"></i><i style="--i:43;--a:0.003;--b:0.012" data-c="250"></i><i style="--i:44;--a:0.003;--b:0.012" data-c="260"></i><i style="--i:45;--a:0.002;--b:0.014" data-c="270"></i><i style="--i:46;--a:0.005;--b:0.020" data-c="286"></i><i style="--i:47;--a:0.014;--b:0.012" data-c="303"></i><i style="--i:48;--a:0.002;--b:0.022" data-c="318"></i><i style="--i:49;--a:0.009;--b:0.015" data-c="334"></i><i style="--i:50;--a:0.014;--b:0.019" data-c="355"></i><i style="--i:51;--a:0.012;--b:0.020" data-c="376"></i><i style="--i:52;--a:0.005;--b:0.032" data-c="400"></i><i style="--i:53;--a:0.026;--b:0.028" data-c="435"></i><i style="--i:54;--a:0.025;--b:0.017" data-c="462"></i><i style="--i:55;--a:0.032;--b:0.017" data-c="494"></i><i style="--i:56;--a:0.025;--b:0.015" data-c="520"></i><i style="--i:57;--a:0.032;--b:0.014" data-c="550"></i><i style="--i:58;--a:0.015;--b:0.012" data-c="568"></i><i style="--i:59;--a:0.011;--b:0.012" data-c="583"></i><i style="--i:60;--a:0.008;--b:0.006" data-c="592"></i><i style="--i:61;--a:0.002;--b:0.011" data-c="600"></i><i style="--i:62;--a:0.006;--b:0.008" data-c="609"></i><i style="--i:63;--a:0.006;--b:0.009" data-c="619"></i><i style="--i:64;--a:0.002;--b:0.003" data-c="622"></i><i style="--i:65;--a:0.012;--b:0.008" data-c="635"></i><i style="--i:66;--a:0.023;--b:0.015" data-c="660"></i><i style="--i:67;--a:0.028;--b:0.006" data-c="682"></i><i style="--i:68;--a:0.034;--b:0.026" data-c="721"></i><i style="--i:69;--a:0.022;--b:0.023" data-c="750"></i><i style="--i:70;--a:0.026;--b:0.015" data-c="777"></i><i style="--i:71;--a:0.026;--b:0.029" data-c="813"></i><i style="--i:72;--a:0.014;--b:0.029" data-c="841"></i><i style="--i:73;--a:0.023;--b:0.048" data-c="887"></i><i style="--i:74;--a:0.023;--b:0.039" data-c="927"></i><i style="--i:75;--a:0.025;--b:0.042" data-c="970"></i><i style="--i:76;--a:0.037;--b:0.043" data-c="1022"></i><i style="--i:77;--a:0.046;--b:0.045" data-c="1081"></i><i style="--i:78;--a:0.045;--b:0.045" data-c="1139"></i><i style="--i:79;--a:0.037;--b:0.045" data-c="1192"></i><i style="--i:80;--a:0.032;--b:0.073" data-c="1260"></i><i style="--i:81;--a:0.031;--b:0.087" data-c="1336"></i><i style="--i:82;--a:0.036;--b:0.074" data-c="1407"></i><i style="--i:83;--a:0.049;--b:0.111" data-c="1511"></i><i style="--i:84;--a:0.046;--b:0.071" data-c="1587"></i><i style="--i:85;--a:0.031;--b:0.108" data-c="1677"></i><i style="--i:86;--a:0.053;--b:0.113" data-c="1784"></i><i style="--i:87;--a:0.066;--b:0.142" data-c="1919"></i><i style="--i:88;--a:0.091;--b:0.201" data-c="2108"></i><i style="--i:89;--a:0.119;--b:0.165" data-c="2292"></i><i style="--i:90;--a:0.094;--b:0.212" data-c="2490"></i><i style="--i:91;--a:0.082;--b:0.207" data-c="2677"></i><i style="--i:92;--a:0.088;--b:0.255" data-c="2899"></i><i style="--i:93;--a:0.087;--b:0.286" data-c="3140"></i><i style="--i:94;--a:0.097;--b:0.269" data-c="3377"></i><i style="--i:95;--a:0.107;--b:0.335" data-c="3663"></i><i style="--i:96;--a:0.150;--b:0.321" data-c="3968"></i><i style="--i:97;--a:0.141;--b:0.304" data-c="4256"></i><i style="--i:98;--a:0.113;--b:0.410" data-c="4594"></i><i style="--i:99;--a:0.107;--b:0.402" data-c="4923"></i><i style="--i:100;--a:0.100;--b:0.320" data-c="5195"></i><i style="--i:101;--a:0.079;--b:0.308" data-c="5445"></i><i style="--i:102;--a:0.074;--b:0.369" data-c="5732"></i><i style="--i:103;--a:0.117;--b:0.394" data-c="6063"></i><i style="--i:104;--a:0.083;--b:0.355" data-c="6347"></i><i style="--i:105;--a:0.096;--b:0.286" data-c="6594"></i><i style="--i:106;--a:0.127;--b:0.292" data-c="6865"></i><i style="--i:107;--a:0.128;--b:0.263" data-c="7118"></i><i style="--i:108;--a:0.082;--b:0.270" data-c="7346"></i><i style="--i:109;--a:0.070;--b:0.321" data-c="7599"></i><i style="--i:110;--a:0.087;--b:0.252" data-c="7818"></i><i style="--i:111;--a:0.054;--b:0.241" data-c="8009"></i><i style="--i:112;--a:0.077;--b:0.201" data-c="8189"></i><i style="--i:113;--a:0.070;--b:0.179" data-c="8350"></i><i style="--i:114;--a:0.037;--b:0.189" data-c="8496"></i><i style="--i:115;--a:0.049;--b:0.199" data-c="8657"></i><i style="--i:116;--a:0.087;--b:0.184" data-c="8832"></i><i style="--i:117;--a:0.063;--b:0.168" data-c="8982"></i><i style="--i:118;--a:0.063;--b:0.232" data-c="9173"></i><i style="--i:119;--a:0.059;--b:0.241" data-c="9367"></i><i style="--i:120;--a:0.065;--b:0.221" data-c="9552"></i><i style="--i:121;--a:0.056;--b:0.227" data-c="9735"></i><i style="--i:122;--a:0.090;--b:0.295" data-c="9984"></i><i style="--i:123;--a:0.100;--b:0.266" data-c="10221"></i><i style="--i:124;--a:0.105;--b:0.230" data-c="10438"></i><i style="--i:125;--a:0.108;--b:0.292" data-c="10697"></i><i style="--i:126;--a:0.102;--b:0.263" data-c="10933"></i><i style="--i:127;--a:0.139;--b:0.274" data-c="11200"></i><i style="--i:128;--a:0.138;--b:0.306" data-c="11487"></i><i style="--i:129;--a:0.192;--b:0.328" data-c="11823"></i><i style="--i:130;--a:0.206;--b:0.365" data-c="12192"></i><i style="--i:131;--a:0.244;--b:0.352" data-c="12578"></i><i style="--i:132;--a:0.238;--b:0.362" data-c="12966"></i><i style="--i:133;--a:0.218;--b:0.451" data-c="13399"></i><i style="--i:134;--a:0.257;--b:0.410" data-c="13830"></i><i style="--i:135;--a:0.241;--b:0.473" data-c="14292"></i><i style="--i:136;--a:0.229;--b:0.485" data-c="14754"></i><i style="--i:137;--a:0.238;--b:0.493" data-c="15227"></i><i style="--i:138;--a:0.301;--b:0.699" data-c="15874"></i><i style="--i:139;--a:0.261;--b:0.515" data-c="16376"></i><i style="--i:140;--a:0.198;--b:0.499" data-c="16827"></i><i style="--i:141;--a:0.246;--b:0.394" data-c="17241"></i><i style="--i:142;--a:0.190;--b:0.371" data-c="17604"></i><i style="--i:143;--a:0.212;--b:0.337" data-c="17959"></i><i style="--i:144;--a:0.230;--b:0.417" data-c="18378"></i><i style="--i:145;--a:0.209;--b:0.467" data-c="18815"></i><i style="--i:146;--a:0.153;--b:0.332" data-c="19129"></i><!-- ACCUEIL-ETUDES:BARRES:FIN --></div>
+        <p class="hs-et-x"><!-- ACCUEIL-ETUDES:AXE:DÉBUT --><span style="left:2.38%">1883</span><span style="left:13.95%">1900</span><span style="left:27.55%">1920</span><span style="left:41.16%">1940</span><span style="left:54.76%">1960</span><span style="left:68.37%">1980</span><span style="left:81.97%">2000</span><span style="left:95.58%">2020</span><!-- ACCUEIL-ETUDES:AXE:FIN --></p>
+      </div>
+      <p class="hs-et-leg" aria-hidden="true"><span>En français</span><span>En anglais et en allemand</span></p>
+      <ul class="hs-et-list"><!-- ACCUEIL-ETUDES:LIVRES:DÉBUT --><li><a class="hs-et-l" style="--i:28" href="/etudes-sur-marx#fiche=bnf%3Acb31385640s"><b>1908</b><span class="hs-et-t">La décomposition du marxisme</span><span class="hs-et-a">Georges Sorel</span></a></li><li><a class="hs-et-l" style="--i:68" href="/etudes-sur-marx#fiche=bnf%3Acb32399599g"><b>1948</b><span class="hs-et-t">Existentialisme ou marxisme ?</span><span class="hs-et-a">György Lukács</span></a></li><li><a class="hs-et-l" style="--i:85" href="/etudes-sur-marx#fiche=bnf%3Acb32902064x"><b>1965</b><span class="hs-et-t">Pour Marx</span><span class="hs-et-a">Louis Althusser</span></a></li><li><a class="hs-et-l" style="--i:113" href="/etudes-sur-marx#fiche=bnf%3Acb35610450z"><b>1993</b><span class="hs-et-t">Spectres de Marx</span><span class="hs-et-a">Jacques Derrida</span></a></li><li><a class="hs-et-l" style="--i:132" href="/etudes-sur-marx#fiche=bnf%3Acb42623069w"><b>2012</b><span class="hs-et-t">Marx, prénom Karl</span><span class="hs-et-a">Pierre Dardot et Christian Laval</span></a></li><!-- ACCUEIL-ETUDES:LIVRES:FIN --></ul>
+      <p class="hs-gl-more"><a class="btn-outline" href="/etudes-sur-marx">Explorer les études<span class="btn-ar" aria-hidden="true">→</span></a></p>
+    </section>
+
     <!-- Aperçu Forum -->
     <section class="hs-block hs-forum reveal" aria-label="Forum">
       <div class="hs-forum-head">
@@ -2062,7 +2139,7 @@ html.js-t3 .hs-t3-lueur{opacity:var(--glow,0);}
      la balise three.min.js a quitté cette page alors que withThree() vivait
      dans home.js : décor mort jusqu'à expiration du cache.
      BUMPER CE NUMÉRO à chaque fois que les deux fichiers sont solidaires. -->
-<script src="assets/home.js?v=11" defer></script>
+<script src="assets/home.js?v=12" defer></script>
 
 <!-- Shell de navigation (topbar + sidebar + auth + social) -->
 <link rel="stylesheet" href="/cartes/carte.css?v=06db8cea" media="print" onload="this.media='all'">

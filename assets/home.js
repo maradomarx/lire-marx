@@ -26,6 +26,8 @@
                         posent comme des feuillets au défilement
    - glossPrint()     : l'abécédaire — la tranche d'alphabet s'allume de A à
                         Z, les entrées se posent et leur lettrine frappe
+   - etudesTemps()    : les études — les années passent au défilement, la
+                        courbe des parutions monte et le compteur additionne
    - libraryScrub()   : la bibliothèque se constitue — les photos d'archive
                         se développent au scroll, la frise « en préparation »
                         s'écrit année après année
@@ -2084,6 +2086,45 @@
   }
 
   /* --------------------------------------------------------------------- */
+  /* — Les études : le défilement est le temps qui passe. --t avance d'année
+       en année sur la section, le CSS lève chaque barre quand il l'atteint ;
+       ici on ne tient que le compteur, lu dans la barre de l'année.
+       Position → réversible : on remonte, les années se défont. */
+  function etudesTemps() {
+    if (REDUCE) return;
+    var sec = document.querySelector('.hs-etudes'), c = document.getElementById('hsEtC');
+    if (!sec || !c) return;
+    var bars = c.querySelectorAll('.hs-et-b i'), N = document.getElementById('hsEtN'), A = document.getElementById('hsEtAn');
+    if (!bars.length) return;
+    var nb = bars.length, fin = +A.textContent, dit = -1;
+    /* le compteur n'est pas lu chiffre à chiffre : le lede porte les nombres */
+    N.parentNode.setAttribute('aria-hidden', 'true');
+    document.documentElement.classList.add('js-etudes');
+    addScrollSub(function (y, vh) {
+      /* le temps part quand le PIED de la courbe entre à l'écran : mesuré sur
+         son haut, les années passaient avant qu'on voie une seule barre. Il part
+         vite, parce que les quarante premières années sont presque vides. */
+      var r = c.getBoundingClientRect();
+      var p = (vh * 1.08 - r.bottom) / (vh * 0.36);
+      p = p < 0 ? 0 : (p > 1 ? 1 : p);
+      var t = Math.pow(p, 0.72) * (nb + 9);
+      sec.style.setProperty('--t', t.toFixed(2));
+      var i = Math.min(nb - 1, Math.floor(t));
+      if (i !== dit) {
+        dit = i;
+        N.textContent = (+bars[i].getAttribute('data-c')).toLocaleString('fr-FR').replace(/\u202f/g, '\u00a0');
+        A.textContent = fin - nb + 1 + i;
+      }
+      return true;
+    });
+    requestAnimationFrame(onScrollDriver);
+    setTimeout(onScrollDriver, 400);
+    if (document.readyState !== 'complete') {
+      window.addEventListener('load', onScrollDriver, { once: true });
+    }
+  }
+
+  /* --------------------------------------------------------------------- */
   /* — L'invite à descendre : elle s'efface dès qu'on entre dans la page.
        Pilotée par la POSITION de défilement (donc réversible : on remonte
        en haut, elle revient), sur le pilote commun. Rien à faire sous
@@ -2130,6 +2171,7 @@
     try { doCards(); } catch (e) { /* non bloquant */ }
     try { magneticButtons(); } catch (e) { /* non bloquant */ }
     try { glossPrint(); } catch (e) { /* non bloquant */ }
+    try { etudesTemps(); } catch (e) { /* non bloquant */ }
     try { forumScrub(); } catch (e) { /* non bloquant */ }
     try { faqScrub(); } catch (e) { /* non bloquant */ }
     try { closerCandle(); } catch (e) { /* non bloquant */ }

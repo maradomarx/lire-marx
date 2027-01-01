@@ -12,23 +12,28 @@
    CE QU'ON PUBLIE : des références et des liens, jamais un résumé ni
    un extrait : ils appartiennent à leurs auteurs.
 
-   LES DEUX SOURCES
+   LES SOURCES
      HAL       tout ce qui est en français et nomme Marx ou le marxisme.
      BnF       le catalogue général (API SRU) : les LIVRES, et surtout ceux
                d'avant 2000. HAL n'existe que depuis 2001 : sans la BnF et
                Persée, la page montrait dix fois trop peu d'études des années
                1970 et 1980.
      Crossref  les revues numérisées de Persée, Cairn, OpenEdition et Érudit.
-     OpenAlex  sans clé, la première page de chaque requête seulement, donc
-               les plus citées. Avec une clé gratuite, tout :
-               OPENALEX_API_KEY=… node tools/etudes.mjs
-               La clé ne se commite jamais.
+     OpenAlex  le reste du français, et TOUT l'anglais et l'allemand, dont
+               les règles vivent dans tools/etudes-langues.mjs. Les pages se
+               tournent sans clé (vérifié en janv. 2027) ; si cela changeait,
+               OPENALEX_API_KEY=… la fournit. La clé ne se commite jamais.
+
+   UN CATALOGUE PAR LANGUE : etudes/catalogue.json (le français, ce que la
+   page sert et montre d'abord), catalogue-en.json et catalogue-de.json, que
+   le navigateur ne demande que si le lecteur choisit cette langue.
    ═══════════════════════════════════════════════════════════════════ */
 import { readFileSync, writeFileSync, existsSync, mkdirSync, statSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import * as L from './etudes-langues.mjs';
 
 process.chdir(join(dirname(fileURLToPath(import.meta.url)), '..'));
 const CACHE = join(tmpdir(), 'lire-marx-etudes');
@@ -56,17 +61,22 @@ async function releveHal() {
     c = d.nextCursorMark;
   }
 }
-async function releveOpenAlex(mots) {
-  const out = [];
-  for (let c = CLE ? '*' : ''; ;) {
-    const p = { filter: `title.search:${mots},language:fr`, 'per-page': 200, sort: 'cited_by_count:desc',
-      select: 'id,title,authorships,publication_year,type,doi,open_access,primary_location,best_oa_location,cited_by_count,is_retracted' };
-    if (CLE) { p.cursor = c; p.api_key = CLE; }
-    const d = await json('https://api.openalex.org/works?' + new URLSearchParams(p));
-    out.push(...d.results);
-    c = CLE && d.results.length ? d.meta.next_cursor : null;
-    if (!c) return out;
-  }
+/* Une requête à la fois par page de deux cents ; au-delà de dix mille réponses
+   OpenAlex refuse, et il vaut mieux le savoir que perdre la fin. */
+async function releveOpenAlex(mots, lang, plus = '') {
+  const une = page => json('https://api.openalex.org/works?' + new URLSearchParams({ filter: `title.search:${mots},language:${lang}${plus}`, 'per-page': 200, page, sort: 'cited_by_count:desc',
+    select: 'id,title,authorships,publication_year,type,doi,open_access,primary_location,best_oa_location,cited_by_count,is_retracted', ...(CLE ? { api_key: CLE } : {}) }));
+  const d = await une(1), n = Math.ceil(d.meta.count / 200), out = [...d.results], file = [];
+  if (n > 50) throw new Error(`OpenAlex ${lang} ${mots} : ${d.meta.count} réponses, plus que ce qu’il laisse lire`);
+  for (let p = 2; p <= n; p++) file.push(p);
+  await Promise.all([1, 2].map(async () => { while (file.length) out.push(...(await une(file.shift())).results); }));
+  return [...new Map(out.map(x => [x.id, { ...x, authorships: (x.authorships || []).slice(0, 7).map(a => ({ author: { display_name: a.author.display_name } })) }])).values()];
+}
+/* L'anglais se relève en deux fois : les titres assez cités, puis les récents. */
+async function releveLangue(lang) {
+  const { mots, seuil, neuf } = L.LANGUES[lang], an = new Date().getFullYear();
+  const plus = seuil ? [`,cited_by_count:>${seuil - 1}`, `,cited_by_count:>0,publication_year:>${an - neuf - 1}`] : [''];
+  return (await Promise.all(mots.flatMap(m => plus.map(p => releveOpenAlex(m, lang, p))))).flat();
 }
 /* La BnF : le titre, ou le SUJET attribué par un bibliothécaire. */
 async function releveBnf() {
@@ -122,19 +132,19 @@ async function releveAcces(dois) {
 }
 async function releve() {
   mkdirSync(CACHE, { recursive: true });
-  const [bnf, cr, hal, oa1, oa2] = await Promise.all([releveBnf(), releveCrossref(), releveHal(), releveOpenAlex('marx'), releveOpenAlex('marxisme|marxiste|marxistes|marxien|marxienne')]);
+  const [bnf, cr, hal, oa, en, de] = await Promise.all([releveBnf(), releveCrossref(), releveHal(), releveOpenAlex('marx|marxisme|marxiste|marxistes|marxien|marxienne', 'fr'), releveLangue('en'), releveLangue('de')]);
   const dois = [...new Set([...cr.map(x => x.DOI), ...hal.map(x => x.doiId_s)].filter(Boolean).map(d => d.toLowerCase()).filter(d => !/[|,&]/.test(d)))];
   const acces = await releveAcces(dois);
   /* une source muette ne doit pas vider la page : on s'arrête plutôt */
-  for (const [n, l, m] of [['BnF', bnf, 4000], ['Crossref', cr, 1200], ['HAL', hal, 1000], ['OpenAlex', [...oa1, ...oa2], 300], ['accès', Object.keys(acces), 1000]])
+  for (const [n, l, m] of [['BnF', bnf, 4000], ['Crossref', cr, 1200], ['HAL', hal, 1000], ['OpenAlex', oa, 3000], ['OpenAlex anglais', en, L.LANGUES.en.mini], ['OpenAlex allemand', de, L.LANGUES.de.mini], ['accès', Object.keys(acces), 1000]])
     if (l.length < m) throw new Error(`${n} : ${l.length} notices seulement, relevé abandonné`);
-  writeFileSync(join(CACHE, 'releve.json'), JSON.stringify({ le: new Date().toISOString().slice(0, 10), acces, bnf, cr, hal, oa: [...oa1, ...oa2] }));
-  console.log(`relevé : BnF ${bnf.length}, Crossref ${cr.length}, HAL ${hal.length}, OpenAlex ${oa1.length + oa2.length}${CLE ? '' : ' (sans clé : les plus citées)'}`);
+  writeFileSync(join(CACHE, 'releve.json'), JSON.stringify({ le: new Date().toISOString().slice(0, 10), acces, bnf, cr, hal, oa, en, de }));
+  console.log(`relevé : BnF ${bnf.length}, Crossref ${cr.length}, HAL ${hal.length}, OpenAlex ${oa.length}, anglais ${en.length}, allemand ${de.length}`);
 }
 
 /* ── 2. LE TRI ────────────────────────────────────────────────────── */
 const ENT = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', laquo: '«', raquo: '»', rsquo: '’', eacute: 'é', egrave: 'è', agrave: 'à' };
-const net = s => String(s || '').replace(/<[^>]+>/g, '').replace(/&#(\d+);/g, (m, n) => String.fromCodePoint(+n))
+const net = s => String(s || '').replace(/&amp;(?=#?\w+;)/g, '&').replace(/[{}]/g, '').replace(/<[^>]+>/g, '').replace(/&#(\d+);/g, (m, n) => String.fromCodePoint(+n))
   .replace(/&(\w+);/g, (m, n) => ENT[n] || m).replace(/\s+/g, ' ').replace(/ ([,.])(?= )/g, '$1').trim().replace(/\s*\.$/, '');
 const norm = s => net(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[’‘ʼ]/g, "'").replace(/[‐‑–—]/g, '-');
 /* LES AUTRES MARX. On les efface du texte avant de chercher le nôtre : un
@@ -155,7 +165,7 @@ const etranger = s => { const t = norm(s).replace(/[()"«»]/g, ' '), x = (t.mat
 const TYPES = { article: 'Article', livre: 'Livre', chapitre: 'Chapitre', these: 'Thèse', colloque: 'Communication', recension: 'Compte rendu', autre: 'Autre' };
 const HAL_T = { ART: 'article', ISSUE: 'article', NOTICE: 'chapitre', COUV: 'chapitre', OUV: 'livre', TRAD: 'livre', PROCEEDINGS: 'livre', THESE: 'these', HDR: 'these', MEM: 'these', COMM: 'colloque', POSTER: 'colloque' };
 const OA_T = { article: 'article', review: 'article', editorial: 'article', preprint: 'article', 'book-review': 'recension', book: 'livre', 'book-chapter': 'chapitre', 'reference-entry': 'chapitre', dissertation: 'these', 'conference-paper': 'colloque' };
-const RECENSION = /\b\d{2,4} ?(p\.|pp\.|pages?)(\W|$)|^\[?(compte[- ]?rendu|recension|review of|lecture critique|note de lecture|a propos de l'ouvrage)|\bcompte[- ]rendu d/;
+const RECENSION = /\b\d{2,4} ?(p\.|pp\.|pages?)(\W|$)|\b\d{2,4} ?p$|^\[?(compte[- ]?rendu|recension|review of|lecture critique|note de lecture|a propos de l'ouvrage)|\bcompte[- ]rendu d/;
 
 function deHal(x) {
   const t0 = net((x.fr_title_s || x.title_s)[0]), st = net((x.fr_subTitle_s || x.subTitle_s || [])[0]);
@@ -173,6 +183,13 @@ function deHal(x) {
    la fiche d'OpenAlex renseigne mieux. */
 const TABLES = /bib-bvb\.de|d-nb\.info|gbv\.de|loc\.gov|swbplus|zbmath/;
 const ENTREPOT = /^(hal|persee|gallica|zenodo|digital access|classiques des sciences|openedition books|open access|figshare|dspace|archipel|papyrus|erudit|doaj|theses|tel|dumas|library|virtual|bibliotheque nationale|research ?gate|ssrn|repec|springer link)/;
+/* Ce qui n'est pas une étude : les textes de Marx et d'Engels eux-mêmes, les
+   copies d'élèves en vente, les données, les errata, les couvertures. */
+const PAS_ETUDE = new Set(['dataset', 'paratext', 'libguides', 'supplementary-materials', 'erratum', 'retraction', 'peer-review', 'letter', 'grant', 'standard', 'software']);
+const COPIES = /docs-en-stock|docs\.school|oodoc|scribd|studocu|grin (verlag|publishing)|kartable|lepetitlitteraire/;
+const DE_MARX = /^(karl|k\.?|carl)( heinrich| h\.?)? marx$|^(friedrich|frederick|frederic|f\.?) engels$|^marx,? k|^engels,? f/;
+const ecarte = x => PAS_ETUDE.has(x.type) || (x.type === 'other' && !x.cited_by_count) || !(x.authorships || []).length || DE_MARX.test(norm(x.authorships[0].author.display_name))
+  || COPIES.test(norm((x.primary_location && x.primary_location.source && x.primary_location.source.display_name) || ''));
 function deOa(x) {
   const s = x.primary_location && x.primary_location.source && x.primary_location.source.display_name || '';
   const libre = x.open_access && x.open_access.is_oa;
@@ -218,7 +235,7 @@ const THEMES = [
   ['marxismes', 'Les marxismes', /gramsci|althusser|lukacs|benjamin|adorno|francfort|theorie critique|castoriadis|luxemburg|trotsk|marxismes|austro-marx|operais|negri|debord|sartre|balibar|ranciere|bloch|korsch|marcuse|habermas|freudo|deleuze|foucault|derrida|postmarx|neo-?marx|marxisme (occidental|analytique|ouvert)|sebag|labriola|goldmann|bensaid|tosel|vincent|poulantzas|lenin/],
   ['ecologie', 'Écologie', /ecolog|nature\b|environnement|anthropocene|metaboli|climat|decroissance|terre\b/],
   ['genre', 'Féminisme et genre', /femin|genre\b|gender|femme|reproduction sociale|domesti|patriarca|sexual|sexe/],
-  ['monde', 'Empires et mondes', /colonial|imperial|afri|chine|chinois|japon|inde\b|ameri|mondial|race\b|racis|decolon|islam|arabe|russ|algeri|quebec|bresil|senghor|fanon|nation|asie|vietnam|antill/],
+  ['monde', 'Empires et mondes', /colonial|imperial|afri|chine|chinois|japon|inde\b|ameri|mondial|race\b|racis|decolon|islam|arabe|russ|algeri|quebec|bresil|senghor|fanon|\bnation|nationalis|asie|vietnam|antill/],
   ['arts', 'Arts et littérature', /\bart\b|arts\b|litter|cinema|esthetiq|theatr|poes|roman\b|brecht|musi|shakespeare|balzac|culture|image|architect/],
   ['religion', 'Religion', /relig|dieu|christ|theolog|messiani|juive|juif|athe|opium|judai|eglise|secular/],
   ['psy', 'Psychologie et psychanalyse', /psych|freud|lacan|inconscient|subjectivit|vygotsk|reich\b|desir/],
@@ -284,8 +301,8 @@ function construit() {
   /* Les réponses arrivent dans un ordre variable : sans ce tri, le choix entre
      deux doublons changeait d'un relevé à l'autre et créait de fausses nouveautés. */
   const ordre = (l, c) => l.sort((a, b) => (c(a) < c(b) ? -1 : c(a) > c(b) ? 1 : 0));
-  ordre(brut.hal, x => x.halId_s); ordre(brut.bnf, x => x.u); ordre(brut.cr, x => x.DOI.toLowerCase()); ordre(brut.oa, x => x.id);
-  const lus = [...brut.hal.map(deHal), ...brut.bnf.map(deBnf).filter(Boolean), ...brut.cr.map(deCr), ...brut.oa.filter(x => x.title && !x.is_retracted).map(deOa), ...MAIN.ajouter.map(x => ({ mots: [], c: 0, doi: '', ...x }))];
+  ordre(brut.hal, x => x.halId_s); ordre(brut.bnf, x => x.u); ordre(brut.cr, x => x.DOI.toLowerCase()); for (const k of ['oa', 'en', 'de']) ordre(brut[k], x => x.id);
+  const lus = [...brut.hal.map(deHal), ...brut.bnf.map(deBnf).filter(Boolean), ...brut.cr.map(deCr), ...brut.oa.filter(x => x.title && !x.is_retracted && !ecarte(x)).map(deOa), ...MAIN.ajouter.map(x => ({ mots: [], c: 0, doi: '', ...x }))];
   /* On garde : Marx ou le marxisme dans le titre (fort 2), ou dans les
      mots-clés (fort 1). Le résumé ne suffit pas : essayé avec trois mentions au
      moins, il laissait entrer la fracturation électrique des roches (le
@@ -295,12 +312,24 @@ function construit() {
   const gardes = lus.filter(x => {
     /* avant 1870, un « Marx » est toujours un autre */
     if (hors.has(x.id) || !x.t || !(x.y >= 1870) || !x.a.length || etranger(x.t)) return false;
+    /* les lettres de la correspondance, que Cairn sert une par une */
+    if (x.k === 'chapitre' && /\b(marx|engels|lassalle|westphalen|lafargue)\*? [aà] .*(, [aà] |\*$)|[aà] (karl )?(marx|engels), [aà] /i.test(norm(x.t))) return false;
     x.fort = parle(x.t) || x.sujet ? 2 : parle(x.mots.join(' ; ')) ? 1 : 0;
     return x.fort > 0;
   });
+  /* l'anglais et l'allemand : la langue se relit sur le titre, et chaque
+     titre va dans la sienne, quoi qu'en dise OpenAlex */
+  const ailleurs = { en: [], de: [] };
+  for (const l of ['en', 'de']) for (const b of brut[l]) {
+    if (!b.title || b.is_retracted || ecarte(b) || b.cited_by_count < Math.min(L.LANGUES[l].seuil, Math.max(1, an - b.publication_year))) continue;
+    const x = deOa(b), t = norm(x.t).replace(/ß/g, 'ss'), lg = L.langue(t, l);
+    if (!lg || hors.has(x.id) || !(x.y >= 1870 && x.y <= an + 2) || L.BRUIT.test(t) || !L.PARLE.test(t.replace(L.LIEUX, ' ').replace(L.PRENOMS, ' ').replace(AUTRES, ' '))) continue;
+    if (/\breview(s)? of\b|^(book )?reviews?\b|\brezension|^besprechung|\b\d{2,4} ?(pp|s)\b/.test(t)) x.k = 'recension';
+    x.lg = lg; x.fort = 2; ailleurs[lg].push(x);
+  }
   /* Les doublons : même DOI, ou même titre et même premier auteur. HAL passe
      d'abord, et prend à l'autre ce qui lui manque. */
-  const vus = new Map(), cat = [];
+  const unique = gardes => { const vus = new Map(), cat = [];
   for (const x of gardes) {
     x.t = x.t.replace(/^(chapitre )?(\d{1,2}|[IVX]{1,4})\. (?=\S)/i, '');
     if (MAIN.corriger[x.id]) Object.assign(x, MAIN.corriger[x.id]);
@@ -322,13 +351,16 @@ function construit() {
     } else { cat.push(x); cles.forEach(c => vus.set(c, x)); }
   }
   for (const x of cat) {
-    const ti = norm(x.t), tout = ti + ' ; ' + x.mots.map(norm).join(' ; ');
-    x.th = THEMES.filter(([, , re]) => re.test(tout)).map(e => e[0]);
-    x.oe = OEUVRES.filter(([, , re]) => re.test(ti) || re.test(x.mots.map(norm).join(' ; '))).map(e => e[0]);
+    /* chaque langue a ses mots, mais les mêmes thèmes, œuvres et notions */
+    const R = x.lg ? { th: k => L.THEMES[k], oe: k => L.OEUVRES[k], no: L.NOTIONS } : { no: NOTIONS };
+    const ti = norm(x.t).replace(/ß/g, 'ss'), tout = ti + ' ; ' + x.mots.map(norm).join(' ; ');
+    x.th = THEMES.filter(([k, , re]) => (R.th ? R.th(k) : re).test(tout)).map(e => e[0]);
+    x.oe = OEUVRES.filter(([k, , re]) => { re = R.oe ? R.oe(k) : re; return re.test(ti) || re.test(x.mots.map(norm).join(' ; ')); }).map(e => e[0]);
     /* La notion : dans le titre (2) ou les mots-clés (1). */
-    x.no = Object.entries(NOTIONS).filter(([, re]) => re.test(tout)).map(([k, re]) => [k, re.test(ti) ? 2 : 1]);
+    x.no = Object.entries(R.no).filter(([, re]) => re.test(tout)).map(([k, re]) => [k, re.test(ti) ? 2 : 1]);
   }
-  cat.sort((a, b) => b.y - a.y || b.fort - a.fort || a.t.localeCompare(b.t, 'fr'));
+  return cat.sort((a, b) => b.y - a.y || b.fort - a.fort || a.t.localeCompare(b.t, 'fr') || (a.id < b.id ? -1 : 1)); };
+  const cat = unique(gardes), autres = { en: unique(ailleurs.en), de: unique(ailleurs.de) };
 
   /* LES BLOCS « Ce qu'en dit la recherche » : les références où la notion ET
      Marx sont dans le titre, les plus citées, libres et récentes d'abord. On
@@ -345,13 +377,19 @@ function construit() {
     choix[k] = { n: cat.filter(x => x.no.some(e => e[0] === k)).length, ids: pris };
   }
   const nb = (liste, champ) => Object.fromEntries(liste.map(([id]) => [id, cat.filter(x => x[champ].includes(id)).length]));
-  /* la date d'entrée au catalogue : ce qui est nouveau se voit, et se filtre */
-  const avant = existsSync('etudes/catalogue.json') ? JSON.parse(readFileSync('etudes/catalogue.json', 'utf8')) : { etudes: [] };
+  /* la date d'entrée au catalogue : ce qui est nouveau se voit, et se filtre.
+     En anglais, un titre ancien entre quand il atteint cinq citations : ce
+     n'est pas une nouveauté, seules les parutions récentes sont datées. */
   const sceau = x => norm(x.t).replace(/[^a-z0-9]/g, '').slice(0, 50) + '|' + norm(x.a[0]);
-  const entree = new Map(avant.etudes.flatMap(x => [[x.id, x.e || ''], [sceau(x), x.e || '']])), memeJour = avant.etudes.length < 3000;
-  if (avant.etudes.length && cat.length < avant.etudes.length * .95) throw new Error(`Catalogue réduit de ${avant.etudes.length} à ${cat.length} : abandon`);
-  const entre = x => entree.has(x.id) ? entree.get(x.id) : entree.has(sceau(x)) ? entree.get(sceau(x)) : memeJour || ARGS.includes('--sans-date') ? '' : brut.le;
+  const dates = (cat, f, recent) => {
+    const avant = existsSync(f) ? JSON.parse(readFileSync(f, 'utf8')) : { etudes: [] };
+    const entree = new Map(avant.etudes.flatMap(x => [[x.id, x.e || ''], [sceau(x), x.e || '']]));
+    if (cat.length < avant.etudes.length * .95) throw new Error(`${f} réduit de ${avant.etudes.length} à ${cat.length} : abandon`);
+    return x => entree.has(x.id) ? entree.get(x.id) : entree.has(sceau(x)) ? entree.get(sceau(x)) : !avant.etudes.length || ARGS.includes('--sans-date') || (recent && x.y < an - 1) ? '' : brut.le;
+  };
   const sujets = x => x.id.startsWith('bnf:') || x.bnf ? [...new Set(x.mots.map(m => m.split(' -- ').slice(0, 2).join(', ')))].slice(0, 6) : [];
+  const ligne = entre => x => ({ id: x.id, t: x.t, a: x.a.slice(0, 6), ...(x.a.length > 6 ? { pl: 1 } : {}), y: x.y, k: x.k, ...(x.r ? { r: x.r } : {}), u: x.u, ...(x.l ? { l: 1 } : {}), ...(x.doi && !x.id.startsWith('doi:') ? { o: x.doi } : {}), ...(sujets(x).length ? { s: sujets(x) } : {}), ...(entre(x) ? { e: entre(x) } : {}),
+      ...(x.c ? { c: x.c } : {}), f: x.fort, ...(x.th.length ? { th: x.th } : {}), ...(x.oe.length ? { oe: x.oe } : {}), ...(x.no.length ? { no: x.no.map(e => e[0]) } : {}) });
   const out = {
     _: 'DÉRIVÉ par tools/etudes.mjs depuis HAL, le catalogue général de la BnF (Licence ouverte), Crossref et OpenAlex. Ne pas éditer à la main : voir etudes/main.json.',
     le: brut.le,
@@ -361,11 +399,14 @@ function construit() {
     notions: choix,
     /* le nom affiché de la notion, lu dans sa page */
     noms: Object.fromEntries(Object.keys(NOTIONS).map(k => [k, net((readFileSync(`glossaire/${k}.html`, 'utf8').match(/<h1[^>]*>([^]*?)(?:<span|<\/h1>)/) || [])[1])])),
-    etudes: cat.map(x => ({ id: x.id, t: x.t, a: x.a.slice(0, 6), ...(x.a.length > 6 ? { pl: 1 } : {}), y: x.y, k: x.k, ...(x.r ? { r: x.r } : {}), u: x.u, ...(x.l ? { l: 1 } : {}), ...(x.doi && !x.id.startsWith('doi:') ? { o: x.doi } : {}), ...(sujets(x).length ? { s: sujets(x) } : {}), ...(entre(x) ? { e: entre(x) } : {}),
-      ...(x.c ? { c: x.c } : {}), f: x.fort, ...(x.th.length ? { th: x.th } : {}), ...(x.oe.length ? { oe: x.oe } : {}), ...(x.no.length ? { no: x.no.map(e => e[0]) } : {}) }))
+    /* combien la page en trouvera dans chaque langue, avant de les demander */
+    langues: { fr: cat.filter(x => x.fort === 2).length, en: autres.en.length, de: autres.de.length },
+    etudes: cat.map(ligne(dates(cat, 'etudes/catalogue.json')))
   };
-  writeFileSync('etudes/catalogue.json', JSON.stringify(out));
-  console.log(`catalogue : ${cat.length} études (${lus.length} notices lues, ${gardes.length} gardées), ${cat.filter(x => x.l).length} en accès libre, sans thème ${cat.filter(x => !x.th.length).length}`);
+  const ecrits = [['etudes/catalogue.json', out], ...['en', 'de'].map(l => [`etudes/catalogue-${l}.json`, { le: brut.le, etudes: autres[l].map(ligne(dates(autres[l], `etudes/catalogue-${l}.json`, true))) }])];
+  for (const [f, c] of ecrits) writeFileSync(f, JSON.stringify(c));
+  for (const [f, c] of ecrits) console.log(`${f} : ${c.etudes.length} études, ${c.etudes.filter(x => x.l).length} en accès libre, sans thème ${c.etudes.filter(x => !x.th).length}`);
+  out.autres = { en: ecrits[1][1].etudes, de: ecrits[2][1].etudes };
   return out;
 }
 
@@ -377,7 +418,8 @@ function page(c) {
   const f = 'etudes-sur-marx.html';
   new Function(readFileSync('etudes/etudes.js', 'utf8'))();
   const G = globalThis.LM_ETUDES;
-  c = { ...c, etudes: c.etudes.map(x => ({ th: [], oe: [], no: [], ...x })) };
+  const plein = l => l.map(x => ({ th: [], oe: [], no: [], ...x })), dehors = { en: plein(c.autres.en), de: plein(c.autres.de) };
+  c = { ...c, etudes: plein(c.etudes) };
   let src = readFileSync(f, 'utf8');
   const pose = (nom, html) => {
     const d = `<!-- ETUDES:${nom}:DÉBUT -->`, e = `<!-- ETUDES:${nom}:FIN -->`, i = src.indexOf(d), j = src.indexOf(e, i);
@@ -388,13 +430,14 @@ function page(c) {
   const n = champ => { const m = {}; forts.forEach(x => [].concat(x[champ]).forEach(v => { m[v] = (m[v] || 0) + 1; })); return m; };
   const mois = new Date(c.le + 'T12:00:00Z').toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
   const libres = c.etudes.filter(x => x.l && x.f === 2).length;
-  pose('COMPTE', `${G.NF(forts.length)} études en français, de ${Math.min(...forts.map(x => x.y))} à aujourd’hui. ${G.NF(libres)} se lisent en accès libre.`);
+  pose('COMPTE', `${G.NF(forts.length)} études en français, de ${Math.min(...forts.map(x => x.y))} à aujourd’hui, dont ${G.NF(libres)} en accès libre. S’y ajoutent ${G.NF(c.langues.en)} études en anglais et ${G.NF(c.langues.de)} en allemand.`);
   pose('COURBE', G.barres(G.parAn(forts, fin), fin));
   pose('REPERES', G.reperes(fin));
   pose('BORNES', [['etDe', G.DEB, 'À partir de'], ['etA', fin, 'Jusqu’à']].map(([id, v, l]) => `<input type="range" id="${id}" min="${G.DEB}" max="${fin}" value="${v}" aria-label="${l}">`).join(''));
   pose('AXE', G.axe(fin));
   pose('THEMES', G.themes(c, forts, fin));
-pose('TYPES', G.onglets(c.types, n('k'), forts.length));
+  pose('LANGUES', G.langues(c.langues));
+  pose('TYPES', G.onglets(c.types, n('k'), forts.length));
   pose('OEUVRES', G.options(c.oeuvres, n('oe'), 'Œuvre'));
   const sansArticle = k => c.noms[k].replace(/^(La|Les|Le) /, '');
   pose('NOTIONS', G.options(Object.keys(c.noms).filter(k => c.notions[k].n).sort((a, b) => sansArticle(a).localeCompare(sansArticle(b), 'fr')).map(k => ({ id: k, t: c.noms[k] })), Object.fromEntries(Object.entries(c.notions).map(([k, v]) => [k, v.n])), 'Notion'));
@@ -416,19 +459,20 @@ pose('TYPES', G.onglets(c.types, n('k'), forts.length));
     ['Quelles sont les études sur Marx les plus citées en français ?', `D’après OpenAlex, ce sont ${liste(citees.slice(0, 5).map(x => `<i>${esc(x.t.split(' : ')[0])}</i> de ${esc(x.a[0])} (${x.y})`))}.`],
     ['Quelles revues françaises publient sur Marx ?', `<i>${esc(revues[0][0])}</i> vient largement en tête, avec ${revues[0][1]} textes relevés ici. Suivent ${liste(revues.slice(1, 6).map(([t, v]) => `<i>${esc(t)}</i> (${v})`))}.`],
     ['Quand a-t-on le plus écrit sur Marx en France ?', `L’année la plus fournie est ${parAn[0]}, avec ${parAn[1]} études${parAn[0] === 2018 ? ', celle du bicentenaire de sa naissance' : ''}. Un premier sommet date des années 1970 (${dec(1970)} études), suivi d’un recul dans les années 1990 (${dec(1990)}), après la chute du Mur. Les périodes anciennes sont un peu sous-estimées, parce que beaucoup d’articles n’ont pas été numérisés.`],
+    ['Le catalogue contient-il des études en anglais et en allemand ?', `Oui : ${G.NF(c.langues.en)} en anglais et ${G.NF(c.langues.de)} en allemand, à choisir au-dessus de la courbe. Le français reste affiché seul par défaut. La production en anglais est si vaste qu’on n’en garde que les études citées au moins cinq fois, un peu moins pour les plus récentes. Les plus citées en anglais sont ${liste(dehors.en.filter(x => x.k === 'livre' || x.k === 'article').sort((a, b) => (b.c || 0) - (a.c || 0)).slice(0, 3).map(x => `<i lang="en">${esc(x.t.split(/ ?: /)[0])}</i> (${esc(x.a[0])}, ${x.y})`))}.`],
     ['Par quoi commencer pour comprendre Marx ?', `Par ses textes plutôt que par les commentaires. Lire Marx les donne en intégralité dans sa <a href="/oeuvres/bibliotheque">bibliothèque</a>, explique ses notions dans <a href="/glossaire/">l’abécédaire</a>, et présente sa vie et ses idées sur la page <a href="/karl-marx">Karl Marx</a>. Les études servent ensuite à approfondir une question.`],
     ['Comment ce catalogue est-il tenu à jour ?', `Il est relevé de nouveau chaque semaine dans le catalogue de la BnF, HAL, Crossref et OpenAlex. Dernier relevé : ${new Date(c.le + 'T12:00:00Z').toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })}. Les données se téléchargent en <a href="/etudes/etudes-sur-marx.csv" download>CSV</a>.`]
   ];
   pose('FAQ', faq.map(([t, r]) => `<details><summary>${t}</summary><p>${r}</p></details>`).join(''));
-  const U = 'https://liremarx.com/etudes-sur-marx', desc = `Plus de ${G.NF(Math.floor(forts.length / 100) * 100)} études sur Karl Marx en français : articles, livres et thèses par thème, auteur et année, dont ${G.NF(libres)} en accès libre. Mis à jour chaque semaine.`.replace(/\u00a0/g, ' ');
+  const U = 'https://liremarx.com/etudes-sur-marx', desc = `Plus de ${G.NF(Math.floor(forts.length / 100) * 100)} études sur Karl Marx en français : articles, livres et thèses par thème, auteur et année, dont ${G.NF(libres)} en accès libre. Et ${G.NF(c.langues.en + c.langues.de)} en anglais et en allemand.`.replace(/\u00a0/g, ' ');
   const nu = t => t.replace(/<[^>]+>/g, ''), org = { '@id': 'https://liremarx.com/#organisation' };
   const ld = [
     { '@context': 'https://schema.org', '@type': 'CollectionPage', '@id': U, url: U, name: 'Les études sur Marx', description: desc, inLanguage: 'fr', dateModified: c.le, isPartOf: org, publisher: org,
       about: { '@type': 'Person', name: 'Karl Marx', sameAs: 'https://www.wikidata.org/wiki/Q9061' },
       mainEntity: { '@type': 'ItemList', name: 'Les études sur Marx les plus citées en français', numberOfItems: citees.length, itemListElement: citees.map((x, i) => ({ '@type': 'ListItem', position: i + 1,
         item: { '@type': x.k === 'livre' ? 'Book' : 'ScholarlyArticle', name: x.t, author: x.a.map(a => ({ '@type': 'Person', name: a })), datePublished: String(x.y), url: x.u } })) } },
-    { '@context': 'https://schema.org', '@type': 'Dataset', name: 'Études sur Karl Marx en français', url: U, inLanguage: 'fr', isAccessibleForFree: true, creator: org, dateModified: c.le,
-      description: `Références de ${forts.length} études en français sur Karl Marx et le marxisme, parues de ${Math.min(...forts.map(x => x.y))} à aujourd’hui : titre, auteurs, année, type, revue ou éditeur, lien, accès libre, citations et thèmes.`,
+    { '@context': 'https://schema.org', '@type': 'Dataset', name: 'Études sur Karl Marx en français, en anglais et en allemand', url: U, inLanguage: ['fr', 'en', 'de'], isAccessibleForFree: true, creator: org, dateModified: c.le,
+      description: `Références de ${forts.length + c.langues.en + c.langues.de} études en français, en anglais et en allemand sur Karl Marx et le marxisme, parues de ${Math.min(...forts.map(x => x.y))} à aujourd’hui : titre, auteurs, année, type, revue ou éditeur, lien, accès libre, citations et thèmes.`,
       temporalCoverage: `${Math.min(...forts.map(x => x.y))}/..`, keywords: ['Karl Marx', 'marxisme', 'bibliographie', 'philosophie', 'économie politique'],
       isBasedOn: ['https://catalogue.bnf.fr/', 'https://hal.science/', 'https://www.crossref.org/', 'https://openalex.org/'],
       distribution: { '@type': 'DataDownload', encodingFormat: 'text/csv', contentUrl: 'https://liremarx.com/etudes/etudes-sur-marx.csv' } },
@@ -438,12 +482,39 @@ pose('TYPES', G.onglets(c.types, n('k'), forts.length));
   pose('LD', '\n' + ld.map(x => `<script type="application/ld+json">\n${JSON.stringify(x, null, 1).replace(/</g, '\\u003c')}\n</script>`).join('\n') + '\n');
   src = src.replace(/(<meta (?:name="description"|property="og:description") content=")[^"]*"/g, (m, a) => a + esc(desc) + '"');
   const champ = v => /[",\n;]/.test(v = String(v ?? '')) ? '"' + v.replace(/"/g, '""') + '"' : v;
-  writeFileSync('etudes/etudes-sur-marx.csv', '\ufeff' + [['titre', 'auteurs', 'annee', 'type', 'revue_ou_editeur', 'lien', 'acces_libre', 'doi', 'citations', 'themes'],
-    ...forts.map(x => [x.t, x.a.join(' ; '), x.y, c.types[x.k], x.r, x.u, x.l ? 'oui' : 'non', x.id.startsWith('doi:') ? x.id.slice(4) : x.o, x.c || 0, x.th.map(t => c.themes.find(e => e.id === t).t).join(' ; ')])].map(l => l.map(champ).join(',')).join('\n') + '\n');
-  for (const a of ['etudes/catalogue.json', 'etudes/etudes.js', 'etudes/etudes.css'])
+  writeFileSync('etudes/etudes-sur-marx.csv', '\ufeff' + [['titre', 'auteurs', 'annee', 'type', 'revue_ou_editeur', 'lien', 'acces_libre', 'doi', 'citations', 'themes', 'langue'],
+    ...[...forts.map(x => [x, 'fr']), ...['en', 'de'].flatMap(l => dehors[l].map(x => [x, l]))].map(([x, lg]) => [x.t, x.a.join(' ; '), x.y, c.types[x.k], x.r, x.u, x.l ? 'oui' : 'non', x.id.startsWith('doi:') ? x.id.slice(4) : x.o, x.c || 0, x.th.map(t => c.themes.find(e => e.id === t).t).join(' ; '), lg])].map(l => l.map(champ).join(',')).join('\n') + '\n');
+  for (const a of ['etudes/catalogue.json', 'etudes/catalogue-en.json', 'etudes/catalogue-de.json', 'etudes/etudes.js', 'etudes/etudes.css'])
     src = src.replace(new RegExp(`/${a.replace('.', '\\.')}(\\?v=\\w+)?`, 'g'), `/${a}?v=${createHash('sha1').update(readFileSync(a)).digest('hex').slice(0, 8)}`);
   writeFileSync(f, src);
   console.log(f + ' : inscrite');
+  accueil(c, forts, dehors, fin, G);
+}
+
+/* La section de l'accueil : la même courbe, toutes langues ensemble, et cinq
+   livres qui la jalonnent (main.json, `accueil`). Chaque barre porte le total
+   atteint cette année-là : c'est ce que le compteur lit au défilement. */
+function accueil(c, forts, dehors, fin, G) {
+  let src = readFileSync('index.html', 'utf8');
+  const pose = (nom, html) => {
+    const d = `<!-- ACCUEIL-ETUDES:${nom}:DÉBUT -->`, i = src.indexOf(d), j = src.indexOf(`<!-- ACCUEIL-ETUDES:${nom}:FIN -->`, i);
+    if (i < 0 || j < 0) throw new Error(`Marqueur ACCUEIL-ETUDES:${nom} introuvable`);
+    src = src.slice(0, i + d.length) + html + src.slice(j);
+  };
+  const fr = G.parAn(forts, fin), x = G.parAn([...dehors.en, ...dehors.de], fin), ans = Array.from({ length: fin - G.DEB + 1 }, (_, i) => G.DEB + i);
+  const max = Math.max(...ans.map(y => (fr[y] || 0) + (x[y] || 0))), total = forts.length + dehors.en.length + dehors.de.length;
+  let cumul = 0;
+  pose('BARRES', ans.map((y, i) => { const a = fr[y] || 0, b = x[y] || 0; cumul += a + b; return `<i style="--i:${i};--a:${(a / max).toFixed(3)};--b:${(b / max).toFixed(3)}" data-c="${cumul}"></i>`; }).join(''));
+  pose('AXE', [1883, 1900, 1920, 1940, 1960, 1980, 2000, 2020].map(y => `<span style="left:${((y - G.DEB + .5) / ans.length * 100).toFixed(2)}%">${y}</span>`).join(''));
+  pose('TOTAL', G.NF(total));
+  pose('AN', fin);
+  pose('LEDE', `Articles, livres et thèses, de ${Math.min(...forts.map(e => e.y))} à aujourd’hui&nbsp;: ${G.NF(c.langues.fr)} en français, ${G.NF(c.langues.en)} en anglais, ${G.NF(c.langues.de)} en allemand. Par thème, par auteur ou par notion, avec le lien vers le texte quand il est en accès libre.`);
+  const livres = MAIN.accueil.map(id => forts.find(e => e.id === id)).filter(Boolean).sort((a, b) => a.y - b.y);
+  if (livres.length < 3) throw new Error('Accueil : livres introuvables (main.json, `accueil`)');
+  pose('LIVRES', livres.map(e => `<li><a class="hs-et-l" style="--i:${e.y - G.DEB}" href="/etudes-sur-marx#fiche=${encodeURIComponent(e.id)}"><b>${e.y}</b><span class="hs-et-t">${esc(e.t.split(' : ')[0])}</span><span class="hs-et-a">${esc(e.a.slice(0, 2).join(' et '))}</span></a></li>`).join(''));
+  pose('REPERES', livres.map(e => `<span style="--i:${e.y - G.DEB};left:${((e.y - G.DEB + .5) / ans.length * 100).toFixed(2)}%"></span>`).join(''));
+  writeFileSync('index.html', src);
+  console.log('index.html : section des études inscrite');
 }
 
 if (ARGS[0] !== 'build') await releve();

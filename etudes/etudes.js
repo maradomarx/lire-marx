@@ -8,6 +8,7 @@
   function s(n){ return n > 1 ? 's' : ''; }
 
   var PL = { article:'Articles', livre:'Livres', chapitre:'Chapitres', these:'Thèses', colloque:'Communications', recension:'Comptes rendus', autre:'Autres' };
+  var LG = { fr:'Français uniquement', tous:'Toutes les langues', en:'Anglais', de:'Allemand' }, DIT = { en:'anglais', de:'allemand' };
   function ic(d){ return '<svg class="ic" viewBox="0 0 20 20" aria-hidden="true">' + d + '</svg>'; }
   var IC = {
     article: ic('<path d="M4.5 2.5h7.5l3.5 3.5v11.5h-11z"/><path d="M7.5 9h5M7.5 12h5M7.5 15h3"/>'),
@@ -68,11 +69,15 @@
       return [['', 'Tout']].concat(Object.keys(types).map(function(k){ return [k, PL[k]]; })).map(function(o){
         return '<button type="button" data-k="' + o[0] + '" aria-pressed="' + !o[0] + '">' + o[1] + '<i data-n>' + NF(o[0] ? n[o[0]] || 0 : tout) + '</i></button>'; }).join('');
     },
+    /* le français seul par défaut ; le reste ne se charge que si on le demande */
+    langues: function(n){
+      return Object.keys(LG).map(function(k){ return '<button type="button" data-lg="' + k + '" aria-pressed="' + (k === 'fr') + '">' + LG[k] + '<i>' + NF(k === 'tous' ? n.fr + n.en + n.de : n[k]) + '</i></button>'; }).join('');
+    },
     etude: function(x, c, tri, mots){
-      return '<li class="et-l" data-id="' + esc(x.id) + '">' + IC[x.k] + '<div class="et-x"><a class="et-t" href="' + esc(x.u) + '">' + marque(x.t, mots) + '</a>' +
+      return '<li class="et-l" data-id="' + esc(x.id) + '">' + IC[x.k] + '<div class="et-x"><a class="et-t" href="' + esc(x.u) + '"' + (x.lg ? ' lang="' + x.lg + '"' : '') + '>' + marque(x.t, mots) + '</a>' +
         (x.neuf ? ' <span class="et-neuf">Nouveau</span>' : '') +
         '<p class="et-a">' + marque(x.a.join(', '), mots) + (x.pl ? ' et al.' : '') + '</p>' +
-        '<p class="et-m">' + c.types[x.k] + (x.r ? ' · <i>' + marque(x.r, mots) + '</i>' : '') + (tri === 'cite' ? ' · ' + x.y : '') + '</p></div>' +
+        '<p class="et-m">' + c.types[x.k] + (x.lg ? ' en ' + DIT[x.lg] : '') + (x.r ? ' · <i>' + marque(x.r, mots) + '</i>' : '') + (tri === 'cite' ? ' · ' + x.y : '') + '</p></div>' +
         '<p class="et-g">' + (x.l ? '<span class="et-lib">Accès libre</span>' : '') + (x.c ? '<span>' + NF(x.c) + ' citation' + s(x.c) + '</span>' : '') + '</p></li>';
     },
     liste: function(l, c, tri, mots){
@@ -91,14 +96,16 @@
 
   /* ── LA PAGE ─────────────────────────────────────────────────────── */
   var $ = function(i){ return document.getElementById(i); }, $$ = function(q){ return [].slice.call(document.querySelectorAll(q)); };
-  var PAS = 30, cat, parId, FIN, vus = [], debut = 0, montre = PAS, minuteur = 0, mots = [], ouverte = null, retour = null;
-  var NEUF = { q:'', th:'', k:'', oe:'', no:'', de:0, a:0, l:false, v:false, tri:'recent' }, E = copie(NEUF);
-  var CLE = { q:'q', th:'theme', k:'type', oe:'oeuvre', no:'notion', de:'de', a:'a', l:'libre', v:'voisines', tri:'tri' };
+  var PAS = 30, cat, parId, FIN, vus = [], debut = 0, montre = PAS, minuteur = 0, mots = [], ouverte = null, retour = null, LIMITE, SRC = { en:document.currentScript.dataset.en, de:document.currentScript.dataset.de };
+  var NEUF = { lg:'fr', q:'', th:'', k:'', oe:'', no:'', de:0, a:0, l:false, v:false, tri:'recent' }, E = copie(NEUF);
+  var CLE = { lg:'langue', q:'q', th:'theme', k:'type', oe:'oeuvre', no:'notion', de:'de', a:'a', l:'libre', v:'voisines', tri:'tri' };
   var large = matchMedia('(min-width:1101px)'), calme = matchMedia('(prefers-reduced-motion:reduce)');
   function copie(o){ return JSON.parse(JSON.stringify(o)); }
 
+  function parlee(x){ return E.lg === 'tous' || (x.lg || 'fr') === E.lg; }
   /* `sauf` : le compte d'un choix dit ce qu'on obtiendrait en le prenant. */
   function garde(x, mots, sauf){
+    if (!parlee(x)) return false;
     if (x.f !== 2 && !E.v && !E.no) return false;
     if (sauf !== 'th' && E.th && x.th.indexOf(E.th) < 0) return false;
     if (sauf !== 'k' && E.k && (E.k === 'neuf' ? !x.neuf : x.k !== E.k)) return false;
@@ -113,13 +120,14 @@
 
   function rend(){ $('etListe').innerHTML = G.liste(vus.slice(debut, debut + montre), cat, E.tri, mots); $('etPlus').hidden = debut + montre >= vus.length; $('etAvant').hidden = !debut; choisie(); ici(); }
   function peint(){
+    langues();
     mots = norm(E.q).split(/\s+/).filter(Boolean);
     vus = listes('', mots);
     if (E.tri === 'cite') vus.sort(function(a, b){ return (b.c || 0) - (a.c || 0) || b.y - a.y; });
     if (E.tri === 'ancien') vus.reverse();
     debut = 0; montre = PAS; rend();
     var L = $('etListe'); L.classList.remove('entre'); void L.offsetWidth; L.classList.add('entre');
-    $('etVide').hidden = !!vus.length;
+    $('etVide').hidden = !!vus.length; $('etAutres').hidden = !!vus.length || E.lg !== 'fr';
     var dit = vus.length ? NF(vus.length) + ' étude' + s(vus.length) : 'Aucune étude';
     $('etN').textContent = dit;
     var t = {}, lk = listes('k', mots); lk.forEach(function(x){ t[x.k] = (t[x.k] || 0) + 1; if (x.neuf) t.neuf = (t.neuf || 0) + 1; });
@@ -139,7 +147,7 @@
     });
     $('etDe').value = E.de || DEB; $('etA').value = E.a || FIN;
     $('etPer').textContent = dit + (E.de || E.a ? ', ' + periode() : '');
-    $('etTout').hidden = !(E.q || E.th || E.k || E.oe || E.no || E.de || E.a || E.l || E.v);
+    $('etTout').hidden = !(E.q || E.th || E.k || E.oe || E.no || E.de || E.a || E.l || E.v || E.lg !== 'fr');
     /* la même courbe en petit, pour voyager dans la liste */
     var pl = G.parAn(vus, FIN); $('etMini').innerHTML = G.barres(pl, FIN); $('etMini').hidden = E.tri === 'cite' || vus.length < 60;
     $$('#etMini span').forEach(function(b){ if (!pl[b.dataset.y]) b.className = 'rien'; else b.title = b.dataset.y; }); ici();
@@ -162,10 +170,37 @@
     if (f) p.set('fiche', f);
     var h = p.toString(); return location.pathname + (h ? '#' + h : '');
   }
+  /* Les autres langues : deux fichiers, demandés au premier besoin. */
+  var charge = {};
+  function demande(l){
+    return charge[l] = charge[l] || fetch(SRC[l]).then(function(r){ if (!r.ok) throw r.status; return r.json(); }).then(function(d){ prepare(d.etudes, l); }).catch(function(e){ charge[l] = null; throw e; });
+  }
+  function prepare(l, lg){
+    l.forEach(function(x){ if (lg) x.lg = lg; x.th = x.th || []; x.oe = x.oe || []; x.no = x.no || []; x.neuf = !!x.e && x.e >= LIMITE; x.n = norm(x.t + ' ' + x.a.join(' ') + ' ' + (x.r || '') + ' ' + x.y); parId.set(x.id, x); });
+    if (lg){ cat.etudes = cat.etudes.concat(l); cat.etudes.sort(function(a, b){ return b.y - a.y || b.f - a.f || a.t.localeCompare(b.t, 'fr'); }); }
+    if (l.some(function(x){ return x.neuf; }) && !document.querySelector('[data-k="neuf"]')) $('etTypes').children[0].insertAdjacentHTML('afterend', '<button type="button" data-k="neuf" aria-pressed="false">Nouveautés<i data-n></i></button>');
+  }
+  /* ce qui dépend de la langue seule : les courbes des thèmes, les menus */
+  var peinte = 'fr';
+  function langues(){
+    $$('#etLg button').forEach(function(b){ b.setAttribute('aria-pressed', String(b.dataset.lg === E.lg)); });
+    if (peinte === E.lg) return; peinte = E.lg;
+    var l = cat.etudes.filter(function(x){ return parlee(x) && x.f === 2; }), n = function(c){ var m = {}; l.forEach(function(x){ x[c].forEach(function(k){ m[k] = (m[k] || 0) + 1; }); }); return m; }, no = n('no');
+    document.querySelector('.ths ul').innerHTML = G.themes(cat, l, FIN);
+    $('etOeuvre').innerHTML = G.options(cat.oeuvres, n('oe'), 'Œuvre');
+    $('etNo').innerHTML = G.options(Object.keys(cat.noms).filter(function(k){ return no[k]; }).sort(function(a, b){ var s = function(k){ return cat.noms[k].replace(/^(La|Les|Le) /, ''); }; return s(a).localeCompare(s(b), 'fr'); }).map(function(k){ return { id:k, t:cat.noms[k] }; }), no, 'Notion');
+  }
+  function avecLangues(){
+    var l = E.lg === 'tous' ? ['en', 'de'] : E.lg === 'fr' ? [] : [E.lg], L = $('etLg');
+    if (!l.some(function(k){ return charge[k] !== 1; })) return Promise.resolve();
+    L.setAttribute('aria-busy', 'true');
+    return Promise.all(l.map(function(k){ return charge[k] === 1 ? 1 : demande(k).then(function(){ charge[k] = 1; }); })).then(function(){ $('etLgE').hidden = true; }, function(){ E.lg = 'fr'; $('etLgE').hidden = false; }).then(function(){ L.removeAttribute('aria-busy'); });
+  }
   function change(){ var dit = peint(); if (ouverte) ferme(true); history.replaceState(null, '', adresse()); if (root.SHELL && SHELL.announce) SHELL.announce(dit); }
   function lire(){
     var p = new URLSearchParams(location.hash.slice(1)); E = copie(NEUF);
     Object.keys(E).forEach(function(c){ var v = p.get(CLE[c]); if (v !== null) E[c] = typeof NEUF[c] === 'boolean' ? true : typeof NEUF[c] === 'number' ? Math.min(FIN, Math.max(DEB, +v || 0)) : v; });
+    if (!LG[E.lg]) E.lg = 'fr';
     $('etQ').value = E.q; return p.get('fiche');
   }
   function bornes(d, a){ E.de = d <= DEB ? 0 : d; E.a = a >= FIN ? 0 : a; }
@@ -186,7 +221,7 @@
      lien direct se demandent à HAL, OpenAlex ou Crossref au moment où l'on
      ouvre la fiche : ils restent chez ceux qui les publient. */
   function proches(x){
-    return cat.etudes.filter(function(y){ return y !== x && y.f === 2; }).map(function(y){
+    return cat.etudes.filter(function(y){ return y !== x && y.f === 2 && (parlee(y) || (y.lg || '') === (x.lg || '')); }).map(function(y){
       var n = 0; x.no.forEach(function(k){ if (y.no.indexOf(k) >= 0) n += 5; }); x.oe.forEach(function(k){ if (y.oe.indexOf(k) >= 0) n += 3; }); x.th.forEach(function(k){ if (y.th.indexOf(k) >= 0) n += 1; });
       return [n ? n + (y.l ? .4 : 0) + Math.min(1, (y.c || 0) / 60) - (y.k === 'recension' || y.a[0] === x.a[0] ? 3 : 0) : 0, y];
     }).filter(function(e){ return e[0] > 1; }).sort(function(a, b){ return b[0] - a[0]; }).slice(0, 4).map(function(e){ return e[1]; });
@@ -198,7 +233,7 @@
     return '<div class="fi-b"><span>' + (i < 0 ? '' : NF(i + 1) + ' sur ' + NF(vus.length)) + '</span>' +
       '<button type="button" id="fiAv" aria-label="Étude précédente"' + (i > 0 ? '' : ' disabled') + '>' + ic('<path d="M12 5l-5 5 5 5"/>') + '</button><button type="button" id="fiAp" aria-label="Étude suivante"' + (i >= 0 && i < vus.length - 1 ? '' : ' disabled') + '>' + ic('<path d="M8 5l5 5-5 5"/>') + '</button>' +
       '<button type="button" id="fiX" aria-label="Fermer la fiche">' + ic('<path d="M5 5l10 10M15 5L5 15"/>') + '</button></div>' +
-      '<div class="fi-c"><p class="fi-k">' + IC[x.k] + cat.types[x.k] + ', ' + (x.y > FIN + 1 ? 'à paraître' : x.y) + '</p><h2 id="fiT" tabindex="-1">' + esc(x.t) + '</h2>' +
+      '<div class="fi-c"><p class="fi-k">' + IC[x.k] + cat.types[x.k] + (x.lg ? ' en ' + DIT[x.lg] : '') + ', ' + (x.y > FIN + 1 ? 'à paraître' : x.y) + '</p><h2 id="fiT" tabindex="-1"' + (x.lg ? ' lang="' + x.lg + '"' : '') + '>' + esc(x.t) + '</h2>' +
       '<p class="fi-a">' + x.a.map(function(a){ return '<a href="#q=' + encodeURIComponent(a) + '">' + esc(a) + '</a>'; }).join(', ') + (x.pl ? ' et al.' : '') + '</p>' +
       '<p class="fi-o">' + (x.r ? '<i>' + esc(x.r) + '</i>' : '') + '<span id="fiP"></span></p>' +
       '<div class="fi-act"><a class="fi-lire' + (x.l ? '' : ' non') + '" id="fiL" href="' + esc(x.u) + '" target="_blank" rel="noopener">' + (x.l ? 'Lire gratuitement' : 'Voir la notice') + '</a>' +
@@ -229,8 +264,8 @@
     cherche(x).then(function(l){
       if (ouverte !== x) return;
       var r = l.filter(function(e){ return e.res && e.res.length > 60; })[0], un = function(k){ var e = l.filter(function(o){ return o[k]; })[0]; return e && e[k]; };
-      var ang = r && (norm(r.res).match(/\b(the|of|and|is|this)\b/g) || []).length > (norm(r.res).match(/\b(le|la|les|des|et|est)\b/g) || []).length;
-      $('fiR').innerHTML = r ? '<h3>Résumé' + (ang ? ' (en anglais)' : '') + '</h3><p class="fi-res"' + (ang ? ' lang="en"' : '') + '>' + esc(r.res) + '</p><p class="fi-n">Publié par ' + r.de + '</p>' : seul ? '' : '<h3>Résumé</h3><p class="fi-n">Aucun résumé publié.</p>';
+      var nb = function(re){ return (norm(r.res).match(re) || []).length; }, ang = r && [['', nb(/\b(le|la|les|des|et|est)\b/g)], ['en', nb(/\b(the|of|and|is|this)\b/g)], ['de', nb(/\b(der|die|das|und|ist|den)\b/g)]].sort(function(a, b){ return b[1] - a[1]; })[0][0];
+      $('fiR').innerHTML = r ? '<h3>Résumé' + (ang ? ' (en ' + DIT[ang] + ')' : '') + '</h3><p class="fi-res"' + (ang ? ' lang="' + ang + '"' : '') + '>' + esc(r.res) + '</p><p class="fi-n">Publié par ' + r.de + '</p>' : seul ? '' : '<h3>Résumé</h3><p class="fi-n">Aucun résumé publié.</p>';
       var p = []; if (un('vol')) p.push(/^(n|vol|t)/i.test(un('vol')) ? un('vol') : 'vol. ' + un('vol')); if (un('num')) p.push('n° ' + String(un('num')).replace(/^n°\s*/i, '')); if (un('pp')) p.push('p. ' + String(un('pp')).replace(/^pp?\.?\s*/i, ''));
       if (p.length) $('fiP').textContent = (x.r ? ', ' : '') + p.join(', ');
       if (!x.s && un('mots')) $('fiS').innerHTML = sujets(un('mots'));
@@ -259,14 +294,10 @@
 
   function monte(c){
     cat = c; FIN = +c.le.slice(0, 4) - (+c.le.slice(5, 7) < 4 ? 1 : 0);
-    c.etudes.forEach(function(x){ x.th = x.th || []; x.oe = x.oe || []; x.no = x.no || []; x.n = norm(x.t + ' ' + x.a.join(' ') + ' ' + (x.r || '') + ' ' + x.y); });
-    parId = new Map(c.etudes.map(function(x){ return [x.id, x]; }));
-    var limite = new Date(new Date(c.le) - 14 * 864e5).toISOString().slice(0, 10);
-    c.etudes.forEach(function(x){ x.neuf = !!x.e && x.e >= limite; });
-    if (c.etudes.some(function(x){ return x.neuf; })) $('etTypes').children[0].insertAdjacentHTML('afterend', '<button type="button" data-k="neuf" aria-pressed="false">Nouveautés<i data-n></i></button>');
+    LIMITE = new Date(new Date(c.le) - 14 * 864e5).toISOString().slice(0, 10); parId = new Map(); prepare(c.etudes);
     document.documentElement.classList.add('js-et');
-    var f = lire(); peint(); if (f && parId.has(f)){ ouvre(parId.get(f), true); $('etTeteL').scrollIntoView({ block:'start' }); }
-    window.addEventListener('popstate', function(){ var f = lire(); ferme(true); peint(); if (f && parId.has(f)) ouvre(parId.get(f), true); });
+    var f = lire(); avecLangues().then(function(){ peint(); if (f && parId.has(f)){ ouvre(parId.get(f), true); $('etTeteL').scrollIntoView({ block:'start' }); } });
+    window.addEventListener('popstate', function(){ var f = lire(); ferme(true); avecLangues().then(function(){ peint(); if (f && parId.has(f)) ouvre(parId.get(f), true); }); });
     var att = false; addEventListener('scroll', function(){ if (!att){ att = true; requestAnimationFrame(function(){ att = false; ici(); }); } }, { passive:true });
     document.addEventListener('keydown', function(e){
       if (!ouverte) return;
@@ -284,11 +315,12 @@
       var li = e.target.closest('.et-l'), b = e.target.closest('button'), a = e.target.closest('a');
       if (li){ if (String(getSelection())) return; e.preventDefault(); var x = parId.get(li.dataset.id); if (ouverte === x) ferme(); else ouvre(x); return; }
       if (a && a.dataset.f){ e.preventDefault(); ouvre(parId.get(a.dataset.f)); return; }
-      if (a && /^#q=/.test(a.getAttribute('href') || '')){ e.preventDefault(); ferme(true); E = copie(NEUF); E.q = decodeURIComponent(a.getAttribute('href').slice(3)); $('etQ').value = E.q; change(); $('etTeteL').scrollIntoView({ block:'start' }); $('etN').focus({ preventScroll:true }); return; }
+      if (a && /^#q=/.test(a.getAttribute('href') || '')){ e.preventDefault(); ferme(true); var lg = E.lg; E = copie(NEUF); E.lg = lg; E.q = decodeURIComponent(a.getAttribute('href').slice(3)); $('etQ').value = E.q; change(); $('etTeteL').scrollIntoView({ block:'start' }); $('etN').focus({ preventScroll:true }); return; }
       if (!b) return; var d = b.dataset;
       if (d.f) { ouvre(parId.get(d.f)); return; }
       if (b.id === 'fiX'){ ferme(); return; } if (b.id === 'fiAv'){ voisine(-1); return; } if (b.id === 'fiAp'){ voisine(1); return; }
       if (d.c){ copier(b, d.c === 'ref' ? reference(ouverte) : d.c === 'bib' ? bibtex(ouverte) : location.origin + location.pathname + '#fiche=' + encodeURIComponent(ouverte.id)); return; }
+      if (d.lg){ E.lg = d.lg; avecLangues().then(function(){ if (!b.offsetWidth) $('etN').focus({ preventScroll:true }); change(); }); return; }
       if ('th' in d) E.th = E.th === d.th ? '' : d.th;
       else if ('k' in d) E.k = d.k;
       else if (b.id === 'etTout'){ var t = E.tri; E = copie(NEUF); E.tri = t; $('etQ').value = ''; change(); $('etN').focus({ preventScroll:true }); return; }
