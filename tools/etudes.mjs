@@ -103,14 +103,18 @@ function deHal(x) {
 }
 /* Un entrepôt n'est pas un éditeur : « HAL » ou « Persée » à la place d'une
    revue n'apprend rien. */
+/* Des catalogues étrangers qui n'ouvrent qu'une table des matières numérisée :
+   la fiche d'OpenAlex renseigne mieux. */
+const TABLES = /bib-bvb\.de|d-nb\.info|gbv\.de|loc\.gov|swbplus|zbmath/;
 const ENTREPOT = /^(hal|persee|gallica|zenodo|digital access|classiques des sciences|openedition books|open access|figshare|dspace|archipel|papyrus|erudit|doaj|theses|tel|dumas|library|virtual|bibliotheque nationale|research ?gate|ssrn|repec|springer link)/;
 function deOa(x) {
   const s = x.primary_location && x.primary_location.source && x.primary_location.source.display_name || '';
   const libre = x.open_access && x.open_access.is_oa;
+  const pl = [x.best_oa_location, x.primary_location]; pl.forEach(p => { if (p && TABLES.test(p.landing_page_url || '')) p.landing_page_url = ''; });
   return { id: 'oa:' + x.id.split('/').pop(), t: net(x.title), a: (x.authorships || []).map(a => net(a.author.display_name)), y: x.publication_year,
     k: RECENSION.test(norm(x.title)) ? 'recension' : OA_T[x.type] || 'autre', r: ENTREPOT.test(norm(s)) ? '' : net(s).replace(/ eBooks$/, ''),
     u: (libre && x.best_oa_location && x.best_oa_location.landing_page_url) || x.doi || (x.primary_location && x.primary_location.landing_page_url) || x.id,
-    l: libre ? 1 : 0, doi: (x.doi || '').replace('https://doi.org/', '').toLowerCase(), mots: [], c: x.cited_by_count || 0, oa: 1 };
+    l: libre && !(x.best_oa_location && x.best_oa_location.landing_page_url === '') ? 1 : 0, doi: (x.doi || '').replace('https://doi.org/', '').toLowerCase(), mots: [], c: x.cited_by_count || 0, oa: 1 };
 }
 
 /* ── 3. LE CLASSEMENT : thèmes, œuvres, notions ───────────────────────
@@ -255,33 +259,34 @@ function construit() {
 }
 
 /* ── 4. LA PAGE : ce qui se lit sans script ───────────────────────────
-   ⚠️ `ligne()` est redite dans etudes-sur-marx.html (rendu à deux endroits) :
-   les deux bougent ENSEMBLE. */
-const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-function ligne(x, types, an) {
-  return `<li class="et-l"><span class="et-y">${x.y > an ? 'à par.' : x.y}</span><div><a class="et-t" href="${esc(x.u)}" target="_blank" rel="noopener">${esc(x.t)}</a>` +
-    `<p class="et-m">${esc(x.a.join(', '))}${x.pl ? ' et al.' : ''}${x.r ? `<span class="et-r">${esc(x.r)}</span>` : ''}</p></div>` +
-    `<p class="et-k"><span>${types[x.k]}</span>${x.l ? '<span class="et-libre">Accès libre</span>' : ''}</p></li>`;
-}
+   Les gabarits sont ceux de la page elle-même (etudes/etudes.js), exécutés
+   ici : rien n'est écrit deux fois. */
 function page(c) {
   const f = 'etudes-sur-marx.html';
-  if (!existsSync(f)) return console.log('(pas encore de page)');
+  new Function(readFileSync('etudes/etudes.js', 'utf8'))();
+  const G = globalThis.LM_ETUDES;
   let src = readFileSync(f, 'utf8');
   const pose = (nom, html) => {
     const d = `<!-- ETUDES:${nom}:DÉBUT -->`, e = `<!-- ETUDES:${nom}:FIN -->`, i = src.indexOf(d), j = src.indexOf(e, i);
     if (i < 0 || j < 0) throw new Error(`Marqueur ETUDES:${nom} introuvable`);
     src = src.slice(0, i + d.length) + html + src.slice(j);
   };
-  const an = +c.le.slice(0, 4), fr = n => n.toLocaleString('fr-FR').replace(/\u202f/g, '&nbsp;');
+  const forts = c.etudes.filter(x => x.f === 2), an = +c.le.slice(0, 4), fin = an - (+c.le.slice(5, 7) < 4 ? 1 : 0);
+  const n = champ => { const m = {}; forts.forEach(x => [].concat(x[champ]).forEach(v => { m[v] = (m[v] || 0) + 1; })); return m; };
   const mois = new Date(c.le + 'T12:00:00Z').toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
-  const forts = c.etudes.filter(x => x.f === 2).length;
-  pose('COMPTE', `${fr(forts)} études et ${fr(c.etudes.length - forts)} voisines · ${fr(c.etudes.filter(x => x.l).length)} en accès libre · à jour en ${mois}`);
-  pose('THEMES', '\n' + c.themes.map(t => `<button type="button" class="et-p" data-th="${t.id}" aria-pressed="false">${esc(t.t)}<span>${c.etudes.filter(x => x.f === 2 && x.th.includes(t.id)).length}</span></button>`).join('\n') + '\n');
-  pose('TYPES', '\n<option value="">Tous les types</option>\n' + Object.entries(c.types).map(([k, t]) => `<option value="${k}">${t}</option>`).join('\n') + '\n');
-  pose('OEUVRES', '\n<option value="">Toutes les œuvres</option>\n' + c.oeuvres.map(o => `<option value="${o.id}">${esc(o.t)}</option>`).join('\n') + '\n');
-  pose('LISTE', '\n' + c.etudes.filter(x => x.f === 2 && x.y <= an).slice(0, 40).map(x => ligne(x, c.types, an)).join('\n') + '\n');
-  const v = createHash('sha1').update(readFileSync('etudes/catalogue.json')).digest('hex').slice(0, 8);
-  src = src.replace(/\/etudes\/catalogue\.json(\?v=\w+)?/g, `/etudes/catalogue.json?v=${v}`);
+  pose('COMPTE', `<b>${G.NF(forts.length)} études</b> en français, dont ${G.NF(forts.filter(x => x.l).length)} à lire en accès libre.`);
+  pose('COURBE', G.barres(G.parAn(forts, fin), fin).replace(/data-y="(\d+)" style="/g, (m, y) => `data-y="${y}" style="--i:${y - G.DEB};`));
+  pose('BORNES', ['de', 'a'].map(k => `<input type="range" id="${k === 'de' ? 'etDe' : 'etA'}" min="${G.DEB}" max="${fin}" value="${k === 'de' ? G.DEB : fin}" aria-label="${k === 'de' ? 'À partir de' : 'Jusqu’à'}">`).join(''));
+  pose('AXE', `<span>avant 1960</span><span>1980</span><span>2000</span><span>${fin}</span>`);
+  pose('TIROIRS', G.tiroirs(c, n('th'), forts.length));
+  pose('UNE', G.fiches([...forts].sort((a, b) => (b.c || 0) - (a.c || 0)).slice(0, 5)));
+  pose('TYPES', G.choix(Object.entries(c.types).map(([id, t]) => ({ id, t })), 'k', n('k')));
+  pose('OEUVRES', G.choix(c.oeuvres, 'oe', n('oe')));
+  pose('NOTIONS', '<option value="">Toutes</option>' + Object.keys(c.noms).filter(k => c.notions[k].n).sort((a, b) => c.noms[a].replace(/^(La|Les|Le) /, '').localeCompare(c.noms[b].replace(/^(La|Les|Le) /, ''), 'fr')).map(k => `<option value="${k}">${c.noms[k]} (${c.notions[k].n})</option>`).join(''));
+  pose('LISTE', G.liste(forts.slice(0, 30), c, 'recent'));
+  pose('DATE', `Relevé de ${mois}.`.replace('de a', 'd’a').replace('de o', 'd’o'));
+  for (const a of ['etudes/catalogue.json', 'etudes/etudes.js', 'etudes/etudes.css'])
+    src = src.replace(new RegExp(`/${a.replace('.', '\\.')}(\\?v=\\w+)?`, 'g'), `/${a}?v=${createHash('sha1').update(readFileSync(a)).digest('hex').slice(0, 8)}`);
   writeFileSync(f, src);
   console.log(f + ' : inscrite');
 }

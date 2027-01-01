@@ -26,11 +26,7 @@
 <noscript><link rel="stylesheet" href="/oeuvres/fonts/fonts.css?v=2"></noscript>
 <link rel="stylesheet" href="/oeuvres/shell.css?v=21">
 <style>
-/* /etudes-sur-marx : LA RECHERCHE SUR MARX, EN UN SEUL ENDROIT
-   Un catalogue de références, donc une bibliographie et non des cartes :
-   l'année en Fraunces italique or (la rime des années de la maison), le titre,
-   qui l'a écrit et où, un filet. Le texte est court : on vient chercher.
-   Données et premières lignes : tools/etudes.mjs, entre marqueurs ETUDES. */
+/* Les jetons de la maison ; la forme de la page est dans etudes/etudes.css. */
 :root{
   --bg:#15100b;--surface:#1e1710;--text:#f3e9d4;
   --muted:#b7a888;--accent:#d5402f;--border:rgba(243,233,212,.13);
@@ -50,87 +46,8 @@ body{margin:0;background:var(--bg);color:var(--text);font-family:var(--f-ui);}
    comme le reste — la bibliothèque et le carnet le font déjà. */
 ::selection{background:rgba(var(--gold-rgb),.32);color:var(--text);}
 :focus-visible{outline:2px solid var(--gold);outline-offset:3px;border-radius:3px;}
-
-
-.et{max-width:1060px;margin:0 auto;padding:44px clamp(18px,4vw,44px) 0;}
-.et [hidden]{display:none!important;}
-.et-fil{font-size:.78rem;color:var(--const);margin:0 0 26px;}
-.et-fil a{color:var(--const);text-decoration:none;}
-.et-fil a:hover{color:var(--gold);}
-.et h1{font-family:'Fraunces',serif;font-weight:900;letter-spacing:-.025em;line-height:1.04;
-  font-size:clamp(2.1rem,5.2vw,3.2rem);margin:0 0 12px;text-wrap:balance;}
-.et h1 em{font-style:italic;font-weight:500;color:var(--accent);}
-.et-compte{font-size:.92rem;color:var(--muted);margin:0 0 28px;}
-
-/* Chercher, puis resserrer */
-.et-barre{display:flex;gap:10px;align-items:center;}
-.et-champ{position:relative;flex:1;min-width:0;}
-.et-champ svg{position:absolute;left:16px;top:50%;width:17px;height:17px;margin-top:-8.5px;color:var(--const);pointer-events:none;}
-.et-champ input{width:100%;height:46px;border:1px solid var(--line-strong);border-radius:100px;background:var(--card);
-  color:var(--ink);font:400 .95rem var(--f-ui);padding:0 18px 0 42px;}
-.et-champ input::placeholder{color:var(--const);opacity:1;}
-.et-champ input:focus{outline:2px solid var(--gold);outline-offset:1px;}
-.et-filt{display:none;height:46px;border:1px solid var(--line-strong);border-radius:100px;background:transparent;color:var(--ink);
-  font:600 .86rem var(--f-ui);padding:0 18px;cursor:pointer;white-space:nowrap;}
-.et-outils{margin-top:16px;}
-.et-themes{display:flex;flex-wrap:wrap;gap:7px;}
-.et-p{border:1px solid var(--line);border-radius:100px;background:transparent;color:var(--ink-soft);
-  font:500 .82rem var(--f-ui);padding:7px 13px;cursor:pointer;transition:border-color .16s,color .16s;}
-.et-p span{margin-left:7px;color:var(--const);font-variant-numeric:tabular-nums;font-size:.75rem;}
-.et-p:hover{border-color:var(--gold);color:var(--ink);}
-.et-p[aria-pressed="true"]{background:var(--emphase);border-color:var(--gold);color:var(--ink);}
-.et-p[aria-pressed="true"] span{color:var(--gold);}
-.et-sel{display:flex;flex-wrap:wrap;gap:10px 12px;align-items:center;margin-top:14px;}
-.et-sel select{height:38px;border:1px solid var(--line-strong);border-radius:10px;background:var(--card);color:var(--ink);
-  font:500 .84rem var(--f-ui);padding:0 10px;max-width:100%;}
-.et-case{display:inline-flex;align-items:center;gap:8px;font-size:.86rem;color:var(--ink-soft);cursor:pointer;min-height:38px;}
-.et-case input{width:17px;height:17px;margin:0;accent-color:var(--red);}
-
-.et-tete{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin-top:30px;padding-bottom:12px;border-bottom:1px solid var(--line-strong);}
-.et-tete h2{font-family:'Fraunces',serif;font-weight:900;font-size:1.16rem;letter-spacing:-.01em;margin:0;}
-.et-notion,.et-vide button,.et-plus{border:1px solid var(--line-strong);border-radius:100px;background:transparent;color:var(--ink);
-  font:600 .82rem var(--f-ui);padding:7px 14px;cursor:pointer;}
-.et-notion:hover,.et-vide button:hover,.et-plus:hover{border-color:var(--gold);color:var(--gold);}
-.et-tri{margin-left:auto;}
-
-.et-liste{list-style:none;margin:0;padding:0;}
-.et-l{display:grid;grid-template-columns:62px minmax(0,1fr) 128px;gap:4px 18px;padding:17px 0;border-bottom:1px solid var(--line);align-items:start;}
-.et-y{line-height:1.5;font-family:'Fraunces',serif;font-style:italic;font-weight:500;font-size:1.04rem;color:var(--gold);}
-.et-t{font-family:var(--f-serif);font-size:1.06rem;line-height:1.45;color:var(--ink);text-decoration:none;overflow-wrap:anywhere;}
-.et-t:hover{text-decoration:underline;text-decoration-color:var(--gold);text-underline-offset:4px;}
-.et-m{margin:4px 0 0;font-size:.84rem;line-height:1.5;color:var(--muted);}
-.et-r{display:block;color:var(--const);font-style:italic;}
-.et-k{margin:0;font-size:.76rem;line-height:1.6;color:var(--const);text-align:right;}
-.et-k span{display:block;}
-.et-k .et-libre{color:var(--gold);font-weight:600;}
-.et-plus{display:block;margin:26px auto 0;padding:11px 24px;}
-.et-vide{padding:38px 0;color:var(--muted);text-align:center;}
-.et-vide p{margin:0 0 14px;}
-
-.et-pied{margin:64px 0 0;padding:26px 0 8px;border-top:1px solid var(--line);}
-.et-pied h2{font-family:'Fraunces',serif;font-weight:900;font-size:1.16rem;margin:0 0 12px;}
-.et-pied p{font-family:var(--f-serif);font-size:1rem;line-height:1.68;color:var(--muted);margin:0 0 12px;max-width:68ch;}
-.et-pied a{color:var(--red-text);text-underline-offset:3px;}
-.et-pied a:hover{color:var(--gold);}
-
-@media (max-width:720px){
-  .et{padding-top:26px;}
-  .js-et .et-filt{display:block;}
-  .js-et .et-outils:not(.ouvert){display:none;}
-  .et-l{grid-template-columns:52px minmax(0,1fr);gap:4px 12px;}
-  .et-k{grid-column:2;text-align:left;}
-  .et-k span{display:inline;margin-right:12px;}
-  .et-tri{margin-left:0;}
-}
-@media (pointer:coarse){
-  .et-p{padding:11px 15px;}
-  .et-sel select,.et-case,.et-notion,.et-vide button{min-height:44px;}
-  .et-fil a{display:inline-block;padding:12px 0;margin:-12px 0;}
-  .et-t{display:block;padding:6px 0;margin:-6px 0;}
-}
-/* Sans script : les dernières parutions se lisent, les commandes mortes non. */
-html:not(.js-et) .et-commandes,html:not(.js-et) .et-tri{display:none;}
 </style>
+<link rel="stylesheet" href="/etudes/etudes.css?v=b0f1c62f">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -163,136 +80,72 @@ html:not(.js-et) .et-commandes,html:not(.js-et) .et-tri{display:none;}
 <main class="wrap" id="contenu" tabindex="-1">
 <div class="et">
   <p class="et-fil"><a href="/">Lire Marx</a> &rsaquo; Études sur Marx</p>
-  <h1>Les études <em>sur Marx</em></h1>
-  <p class="et-compte"><!-- ETUDES:COMPTE:DÉBUT -->1&nbsp;009 études et 450 voisines · 569 en accès libre · à jour en janvier 2027<!-- ETUDES:COMPTE:FIN --></p>
-
-  <div class="et-commandes" role="search" aria-label="Chercher dans les études sur Marx">
-    <div class="et-barre">
-      <div class="et-champ">
-        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="8.6" cy="8.6" r="5.6"/><path d="M12.9 12.9l4.3 4.3"/></svg>
-        <input id="etQ" type="search" autocomplete="off" placeholder="Un titre, un auteur, une revue" aria-label="Un titre, un auteur, une revue">
-      </div>
-      <button class="et-filt" id="etFilt" type="button" aria-expanded="false" aria-controls="etOutils">Filtres</button>
-    </div>
-    <div class="et-outils" id="etOutils">
-      <div class="et-themes" id="etThemes" role="group" aria-label="Thème"><!-- ETUDES:THEMES:DÉBUT -->
-<button type="button" class="et-p" data-th="philosophie" aria-pressed="false">Philosophie<span>193</span></button>
-<button type="button" class="et-p" data-th="economie" aria-pressed="false">Économie<span>158</span></button>
-<button type="button" class="et-p" data-th="travail" aria-pressed="false">Travail et aliénation<span>99</span></button>
-<button type="button" class="et-p" data-th="politique" aria-pressed="false">Politique et État<span>306</span></button>
-<button type="button" class="et-p" data-th="histoire" aria-pressed="false">Histoire<span>145</span></button>
-<button type="button" class="et-p" data-th="societe" aria-pressed="false">Sociologie et anthropologie<span>87</span></button>
-<button type="button" class="et-p" data-th="marxismes" aria-pressed="false">Les marxismes<span>145</span></button>
-<button type="button" class="et-p" data-th="ecologie" aria-pressed="false">Écologie<span>42</span></button>
-<button type="button" class="et-p" data-th="genre" aria-pressed="false">Féminisme et genre<span>19</span></button>
-<button type="button" class="et-p" data-th="monde" aria-pressed="false">Empires et mondes<span>107</span></button>
-<button type="button" class="et-p" data-th="arts" aria-pressed="false">Arts et littérature<span>48</span></button>
-<button type="button" class="et-p" data-th="religion" aria-pressed="false">Religion<span>43</span></button>
-<button type="button" class="et-p" data-th="psy" aria-pressed="false">Psychologie et psychanalyse<span>38</span></button>
-<button type="button" class="et-p" data-th="textes" aria-pressed="false">Éditions et traductions<span>54</span></button>
-<!-- ETUDES:THEMES:FIN --></div>
-      <div class="et-sel">
-        <select id="etType" aria-label="Type"><!-- ETUDES:TYPES:DÉBUT -->
-<option value="">Tous les types</option>
-<option value="article">Article</option>
-<option value="livre">Livre</option>
-<option value="chapitre">Chapitre</option>
-<option value="these">Thèse</option>
-<option value="colloque">Communication</option>
-<option value="recension">Compte rendu</option>
-<option value="autre">Autre</option>
-<!-- ETUDES:TYPES:FIN --></select>
-        <select id="etOeuvre" aria-label="Œuvre étudiée"><!-- ETUDES:OEUVRES:DÉBUT -->
-<option value="">Toutes les œuvres</option>
-<option value="capital-1">Le Capital</option>
-<option value="manuscrits-1844">Manuscrits de 1844</option>
-<option value="manifeste-parti-communiste">Manifeste du parti communiste</option>
-<option value="grundrisse">Grundrisse</option>
-<option value="ideologie-allemande">L’Idéologie allemande</option>
-<option value="contribution-critique-economie-politique">Contribution de 1859</option>
-<option value="dix-huit-brumaire">Le 18 Brumaire</option>
-<option value="critique-hegel">Critique de Hegel, Question juive</option>
-<option value="guerre-civile">La Guerre civile en France</option>
-<!-- ETUDES:OEUVRES:FIN --></select>
-        <select id="etAnnees" aria-label="Période">
-          <option value="">Toutes les années</option>
-          <option value="2020-9999">Depuis 2020</option>
-          <option value="2010-2019">2010 à 2019</option>
-          <option value="2000-2009">2000 à 2009</option>
-          <option value="1980-1999">1980 à 1999</option>
-          <option value="0-1979">Avant 1980</option>
-        </select>
-        <label class="et-case"><input type="checkbox" id="etLibre"> Accès libre</label>
-        <label class="et-case"><input type="checkbox" id="etLarge"> Études voisines</label>
-      </div>
-    </div>
-  </div>
 
   <div class="et-tete">
-    <h2 id="etN" tabindex="-1">Dernières parutions</h2>
-    <button class="et-notion" id="etNotion" type="button" hidden></button>
-    <div class="et-sel et-tri" style="margin-top:0">
-      <select id="etTri" aria-label="Trier">
-        <option value="recent">Les plus récentes</option>
-        <option value="cite">Les plus citées</option>
-        <option value="ancien">Les plus anciennes</option>
-      </select>
+    <div>
+      <h1>Les études <em>sur Marx</em></h1>
+      <p class="et-chapo"><!-- ETUDES:COMPTE:DÉBUT --><b>1 009 études</b> en français, dont 341 à lire en accès libre.<!-- ETUDES:COMPTE:FIN --></p>
+      <form class="et-champ" id="etForm" role="search">
+        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="8.6" cy="8.6" r="5.6"/><path d="M12.9 12.9l4.3 4.3"/></svg>
+        <input id="etQ" type="search" autocomplete="off" enterkeyhint="search" placeholder="Un titre, un auteur, une revue" aria-label="Chercher un titre, un auteur, une revue">
+      </form>
+    </div>
+    <div class="co" role="group" aria-label="Années de parution">
+      <p class="co-h"><span>Études parues chaque année</span><output id="etPer">Toutes les années</output></p>
+      <div class="co-b" id="etBarres" aria-hidden="true"><!-- ETUDES:COURBE:DÉBUT --><span data-y="1959" style="--i:0;--h:0.222"></span><span data-y="1960" style="--i:1;--h:0.000"></span><span data-y="1961" style="--i:2;--h:0.056"></span><span data-y="1962" style="--i:3;--h:0.019"></span><span data-y="1963" style="--i:4;--h:0.056"></span><span data-y="1964" style="--i:5;--h:0.093"></span><span data-y="1965" style="--i:6;--h:0.019"></span><span data-y="1966" style="--i:7;--h:0.074"></span><span data-y="1967" style="--i:8;--h:0.074"></span><span data-y="1968" style="--i:9;--h:0.037"></span><span data-y="1969" style="--i:10;--h:0.148"></span><span data-y="1970" style="--i:11;--h:0.111"></span><span data-y="1971" style="--i:12;--h:0.037"></span><span data-y="1972" style="--i:13;--h:0.093"></span><span data-y="1973" style="--i:14;--h:0.185"></span><span data-y="1974" style="--i:15;--h:0.204"></span><span data-y="1975" style="--i:16;--h:0.167"></span><span data-y="1976" style="--i:17;--h:0.148"></span><span data-y="1977" style="--i:18;--h:0.185"></span><span data-y="1978" style="--i:19;--h:0.167"></span><span data-y="1979" style="--i:20;--h:0.130"></span><span data-y="1980" style="--i:21;--h:0.167"></span><span data-y="1981" style="--i:22;--h:0.111"></span><span data-y="1982" style="--i:23;--h:0.130"></span><span data-y="1983" style="--i:24;--h:0.093"></span><span data-y="1984" style="--i:25;--h:0.204"></span><span data-y="1985" style="--i:26;--h:0.130"></span><span data-y="1986" style="--i:27;--h:0.093"></span><span data-y="1987" style="--i:28;--h:0.111"></span><span data-y="1988" style="--i:29;--h:0.056"></span><span data-y="1989" style="--i:30;--h:0.167"></span><span data-y="1990" style="--i:31;--h:0.093"></span><span data-y="1991" style="--i:32;--h:0.056"></span><span data-y="1992" style="--i:33;--h:0.185"></span><span data-y="1993" style="--i:34;--h:0.074"></span><span data-y="1994" style="--i:35;--h:0.074"></span><span data-y="1995" style="--i:36;--h:0.037"></span><span data-y="1996" style="--i:37;--h:0.148"></span><span data-y="1997" style="--i:38;--h:0.111"></span><span data-y="1998" style="--i:39;--h:0.056"></span><span data-y="1999" style="--i:40;--h:0.093"></span><span data-y="2000" style="--i:41;--h:0.111"></span><span data-y="2001" style="--i:42;--h:0.167"></span><span data-y="2002" style="--i:43;--h:0.241"></span><span data-y="2003" style="--i:44;--h:0.296"></span><span data-y="2004" style="--i:45;--h:0.259"></span><span data-y="2005" style="--i:46;--h:0.463"></span><span data-y="2006" style="--i:47;--h:0.278"></span><span data-y="2007" style="--i:48;--h:0.519"></span><span data-y="2008" style="--i:49;--h:0.370"></span><span data-y="2009" style="--i:50;--h:0.407"></span><span data-y="2010" style="--i:51;--h:0.556"></span><span data-y="2011" style="--i:52;--h:0.722"></span><span data-y="2012" style="--i:53;--h:0.667"></span><span data-y="2013" style="--i:54;--h:0.537"></span><span data-y="2014" style="--i:55;--h:0.852"></span><span data-y="2015" style="--i:56;--h:0.685"></span><span data-y="2016" style="--i:57;--h:0.537"></span><span data-y="2017" style="--i:58;--h:0.611"></span><span data-y="2018" style="--i:59;--h:1.000"></span><span data-y="2019" style="--i:60;--h:0.759"></span><span data-y="2020" style="--i:61;--h:0.481"></span><span data-y="2021" style="--i:62;--h:0.741"></span><span data-y="2022" style="--i:63;--h:0.722"></span><span data-y="2023" style="--i:64;--h:0.667"></span><span data-y="2024" style="--i:65;--h:0.685"></span><span data-y="2025" style="--i:66;--h:0.630"></span><span data-y="2026" style="--i:67;--h:0.315"></span><!-- ETUDES:COURBE:FIN --></div>
+      <div class="co-r"><!-- ETUDES:BORNES:DÉBUT --><input type="range" id="etDe" min="1959" max="2026" value="1959" aria-label="À partir de"><input type="range" id="etA" min="1959" max="2026" value="2026" aria-label="Jusqu’à"><!-- ETUDES:BORNES:FIN --></div>
+      <p class="co-x" aria-hidden="true"><!-- ETUDES:AXE:DÉBUT --><span>avant 1960</span><span>1980</span><span>2000</span><span>2026</span><!-- ETUDES:AXE:FIN --></p>
     </div>
   </div>
-  <ol class="et-liste" id="etListe"><!-- ETUDES:LISTE:DÉBUT -->
-<li class="et-l"><span class="et-y">2026</span><div><a class="et-t" href="https://hal.science/hal-05840017v1" target="_blank" rel="noopener">Critique de l’aliénation et contradiction phénoménologique du capitalisme chez Karl Marx</a><p class="et-m">Benoît Sibille<span class="et-r">Actuel Marx</span></p></div><p class="et-k"><span>Article</span></p></li>
-<li class="et-l"><span class="et-y">2026</span><div><a class="et-t" href="https://lilloa.hal.science/hal-05552828v1" target="_blank" rel="noopener">Economie politique critique ou critique de l’économie politique. De l’utilité de la fantomalisation du raisonnement marxien par la déconstruction derridienne</a><p class="et-m">Richard Sobel<span class="et-r">Raisonner en sciences humaines</span></p></div><p class="et-k"><span>Chapitre</span></p></li>
-<li class="et-l"><span class="et-y">2026</span><div><a class="et-t" href="https://sciencespo.hal.science/hal-05544229v1" target="_blank" rel="noopener">Gramsci : l’autre grand marxiste</a><p class="et-m">Jérôme Sgard<span class="et-r">L'Économie politique</span></p></div><p class="et-k"><span>Article</span></p></li>
-<li class="et-l"><span class="et-y">2026</span><div><a class="et-t" href="https://hal.science/hal-05698164v1" target="_blank" rel="noopener">La Chine est-elle communiste ? Autopsie d'un marxisme sans prolétariat</a><p class="et-m">Romain Blachier<span class="et-r">Conflits. Revue de Géopolitique</span></p></div><p class="et-k"><span>Article</span></p></li>
-<li class="et-l"><span class="et-y">2026</span><div><a class="et-t" href="https://hal.science/hal-05805852v1" target="_blank" rel="noopener">Le concept économique de société. L'invention de Smith et ses transformations par Marx et Walras</a><p class="et-m">Marlyse Pouchol<span class="et-r">Revue d'histoire de la pensée économique</span></p></div><p class="et-k"><span>Article</span></p></li>
-<li class="et-l"><span class="et-y">2026</span><div><a class="et-t" href="https://hal.science/hal-05779795v1" target="_blank" rel="noopener">Le développement des individus comme mesure de la richesse sociale chez Marx</a><p class="et-m">William Quintin<span class="et-r">« Marxisme et anthropologie. Penser l'homme, la société et les rapports sociaux »</span></p></div><p class="et-k"><span>Communication</span><span class="et-libre">Accès libre</span></p></li>
-<li class="et-l"><span class="et-y">2026</span><div><a class="et-t" href="https://hal.science/hal-05776585v1" target="_blank" rel="noopener">Le marxisme d'Aimé Césaire</a><p class="et-m">Dennis Oliveira, Aloys Abraham, Emma Tyrou, Félix Gay, Jean-Ganesh Faria Leblanc, Laure Guillot-Farnetti</p></div><p class="et-k"><span>Livre</span></p></li>
-<li class="et-l"><span class="et-y">2026</span><div><a class="et-t" href="https://sciencespo.hal.science/hal-05601356v1" target="_blank" rel="noopener">Le marxisme écologique</a><p class="et-m">Marius Bickhardt, Gauthier Delozière, Cannelle Gignoux<span class="et-r">La Découverte</span></p></div><p class="et-k"><span>Livre</span></p></li>
-<li class="et-l"><span class="et-y">2026</span><div><a class="et-t" href="https://lilloa.hal.science/hal-05906496v1" target="_blank" rel="noopener">Le naturalisme historique : la « French Touch » du marxisme écologique ?</a><p class="et-m">Richard Sobel<span class="et-r">Revue Française de Socio-Economie</span></p></div><p class="et-k"><span>Article</span></p></li>
-<li class="et-l"><span class="et-y">2026</span><div><a class="et-t" href="https://hal.science/hal-05776571v1" target="_blank" rel="noopener">Lire Marx à voix haute. Circulation orale des idées en Amérique latine (XIXe-XXe siècle)</a><p class="et-m">Aloys Abraham<span class="et-r">Séminaire des doctorants de FRAMESPA</span></p></div><p class="et-k"><span>Communication</span></p></li>
-<li class="et-l"><span class="et-y">2026</span><div><a class="et-t" href="https://shs.hal.science/halshs-05763770v1" target="_blank" rel="noopener">Marion Labeÿ, Victor Fay (1903-1991). Itinéraire d’un marxiste hétérodoxe au sein du mouvement ouvrier français , Vulaines-sur-Seine, Éditions du Croquant, « Dossiers et documents de l’ITS », 2023, 282 p</a><p class="et-m">Paul Boulland<span class="et-r">Le Mouvement social</span></p></div><p class="et-k"><span>Article</span></p></li>
-<li class="et-l"><span class="et-y">2026</span><div><a class="et-t" href="https://hal.science/hal-05724324v1" target="_blank" rel="noopener">Marx, Karl</a><p class="et-m">Hannes Opelz, Benjamin Noys<span class="et-r">Dictionnaire Maurice Blanchot</span></p></div><p class="et-k"><span>Chapitre</span></p></li>
-<li class="et-l"><span class="et-y">2026</span><div><a class="et-t" href="https://hal.science/hal-05760012v1" target="_blank" rel="noopener">Matérialisme et communisme chez Marx et Dézamy</a><p class="et-m">Jean Lawruszenko, Fabien Tarrit<span class="et-r">Actuel Marx</span></p></div><p class="et-k"><span>Article</span></p></li>
-<li class="et-l"><span class="et-y">2026</span><div><a class="et-t" href="https://hal.science/hal-05776567v1" target="_blank" rel="noopener">Que faire de Marx ? « Ni calque ni copie » : le marxisme décolonial de Mariátegui</a><p class="et-m">Aloys Abraham<span class="et-r">Penser avec les études décoloniales</span></p></div><p class="et-k"><span>Chapitre</span></p></li>
-<li class="et-l"><span class="et-y">2026</span><div><a class="et-t" href="https://hal.science/hal-04983351v1" target="_blank" rel="noopener">Que fait Latour à Marx ?</a><p class="et-m">Capucine Mouroux<span class="et-r">La Pensée</span></p></div><p class="et-k"><span>Article</span></p></li>
-<li class="et-l"><span class="et-y">2026</span><div><a class="et-t" href="https://hal.science/hal-05617351v1" target="_blank" rel="noopener">Suzanne Engelson, alias Marie Bor, marxiste, féministe, balzacienne et « contre-balzacienne »</a><p class="et-m">Mario Ranieri Martinotti<span class="et-r">Balzac et la question femme. Des filles d’Ève</span></p></div><p class="et-k"><span>Chapitre</span></p></li>
-<li class="et-l"><span class="et-y">2026</span><div><a class="et-t" href="https://hal.science/hal-05466603v1" target="_blank" rel="noopener">Une lecture de &quot;Praxis et communisme. Recherches phénoménologiques à partir de Marx et Husserl&quot; de Benoît Sibille</a><p class="et-m">Charles Bobant<span class="et-r">Présentations croisées des ouvrages des enseignants-chercheurs titulaires de la Faculté de Philosophie de l'Institut Catholique de Paris</span></p></div><p class="et-k"><span>Communication</span><span class="et-libre">Accès libre</span></p></li>
-<li class="et-l"><span class="et-y">2025</span><div><a class="et-t" href="https://hal.science/hal-05332143v1" target="_blank" rel="noopener">« Des “jacobins” au jeune Marx : les intellectuels allemands et les révolutions françaises »</a><p class="et-m">Lucien Calvié<span class="et-r">La Révolution française dans le monde allemand</span></p></div><p class="et-k"><span>Chapitre</span></p></li>
-<li class="et-l"><span class="et-y">2025</span><div><a class="et-t" href="https://hal.science/hal-05342259v1" target="_blank" rel="noopener">« Le rouge et le vert : Vincent Labeyrie, un savant écologiste et marxiste au PCF »</a><p class="et-m">Hugo Melchior, Philippe Kernaleguen<span class="et-r">L’écologisation de la vie politique depuis les années 1960 (France – Europe)</span></p></div><p class="et-k"><span>Chapitre</span></p></li>
-<li class="et-l"><span class="et-y">2025</span><div><a class="et-t" href="https://hal.science/hal-05349959v1" target="_blank" rel="noopener">[ CR de lecture ] - Guillaume Fondu, La naissance du marxisme. Allemagne, Russie, URSS</a><p class="et-m">Marie Lucas<span class="et-r">Revue d'histoire des sciences humaines</span></p></div><p class="et-k"><span>Article</span><span class="et-libre">Accès libre</span></p></li>
-<li class="et-l"><span class="et-y">2025</span><div><a class="et-t" href="https://hal.science/hal-05419800v1" target="_blank" rel="noopener">Anthropologie, marxisme et politique : passé et présent</a><p class="et-m">Riccardo Ciavolella, Gianfranco Rebucini, Allison Sanders<span class="et-r">Condition humaine / Conditions politiques : revue internationale d'anthropologie du politique</span></p></div><p class="et-k"><span>Article</span></p></li>
-<li class="et-l"><span class="et-y">2025</span><div><a class="et-t" href="https://hal.science/hal-04988426v1" target="_blank" rel="noopener">Armée et marxisme</a><p class="et-m">Hadrien Clouet<span class="et-r">Les Champs de Mars : revue d'études sur la guerre et la paix</span></p></div><p class="et-k"><span>Article</span></p></li>
-<li class="et-l"><span class="et-y">2025</span><div><a class="et-t" href="https://hal.science/hal-05094100v1" target="_blank" rel="noopener">Combattre la ''subversion marxiste''. L'anti et contre-subversion des Comités pour la défense de la République (1968-1978)</a><p class="et-m">Bryan Muller<span class="et-r">L’anticommunisme en France et en Europe (1917-1991)</span></p></div><p class="et-k"><span>Chapitre</span><span class="et-libre">Accès libre</span></p></li>
-<li class="et-l"><span class="et-y">2025</span><div><a class="et-t" href="https://hal.science/hal-05555898v1" target="_blank" rel="noopener">Coopération, machines et association : Marx versus Proudhon à l’aune de la critique socio-écologique contemporaine</a><p class="et-m">Federico Puletti<span class="et-r">Revue d'histoire de la pensée économique</span></p></div><p class="et-k"><span>Article</span></p></li>
-<li class="et-l"><span class="et-y">2025</span><div><a class="et-t" href="https://shs.hal.science/halshs-05410696v1" target="_blank" rel="noopener">De l’appropriation légitime de biens naturels par les pauvres : Considérations juridiques du jeune Marx autour du “vol de bois”</a><p class="et-m">Samuel Sanchez<span class="et-r">Droit, nature, environnement</span></p></div><p class="et-k"><span>Communication</span></p></li>
-<li class="et-l"><span class="et-y">2025</span><div><a class="et-t" href="https://hal.science/hal-05676828v1" target="_blank" rel="noopener">Découvrir le marxisme écologique</a><p class="et-m">Alexis Cukier, Paul Guillibert<span class="et-r">La Dispute</span></p></div><p class="et-k"><span>Livre</span></p></li>
-<li class="et-l"><span class="et-y">2025</span><div><a class="et-t" href="https://hal.science/hal-05491787v1" target="_blank" rel="noopener">Du marxisme-léninisme au néolibéralisme, cinquante ans de paternalisme autoritaire</a><p class="et-m">Michel Cahen<span class="et-r">Development Studies Seminars 2025-2026. Do Partido Único ‘Marxista-Leninista’ ao Partido Hegemónico Neoliberal: Cinquenta anos de paternalismo autoritário em Angola e Moçambique</span></p></div><p class="et-k"><span>Communication</span></p></li>
-<li class="et-l"><span class="et-y">2025</span><div><a class="et-t" href="https://hal.science/hal-05776584v1" target="_blank" rel="noopener">Eric Williams, pionnier du marxisme caribéen</a><p class="et-m">Gustavo Velloso, Aloys Abraham, Emma Tyrou, Félix Gay, Jean-Ganesh Faria Leblanc, Laure Guillot-Farnetti</p></div><p class="et-k"><span>Livre</span></p></li>
-<li class="et-l"><span class="et-y">2025</span><div><a class="et-t" href="https://hal.science/hal-05462980v1" target="_blank" rel="noopener">Karl Marx, Notes sur James Mill</a><p class="et-m">Alain Patrick Olivier, Herbert Holl, Maiwenn Roudaut<span class="et-r">La Dispute</span></p></div><p class="et-k"><span>Livre</span></p></li>
-<li class="et-l"><span class="et-y">2025</span><div><a class="et-t" href="https://hal.science/hal-05183334v1" target="_blank" rel="noopener">L’héritage libéral dans la critique de Marx : entre « révolution bourgeoise » et approfondissement démocratique</a><p class="et-m">Guilhem Mevel<span class="et-r">Raisons politiques</span></p></div><p class="et-k"><span>Article</span><span class="et-libre">Accès libre</span></p></li>
-<li class="et-l"><span class="et-y">2025</span><div><a class="et-t" href="https://hal.science/hal-05580245v1" target="_blank" rel="noopener">L’ostracisme du féminisme marxiste italien par le MLF français (1972-1980)</a><p class="et-m">Hélène Goy<span class="et-r">Historical Materialism - Conjurer la catastrophe</span></p></div><p class="et-k"><span>Communication</span></p></li>
-<li class="et-l"><span class="et-y">2025</span><div><a class="et-t" href="https://hal.science/hal-05320512v1" target="_blank" rel="noopener">La Loi des Deux Branches : Une Résolution du Problème de la Transformation chez Marx par les Mathématiques Élémentaires</a><p class="et-m">Norbert Ankri</p></div><p class="et-k"><span>Autre</span><span class="et-libre">Accès libre</span></p></li>
-<li class="et-l"><span class="et-y">2025</span><div><a class="et-t" href="https://hal.science/hal-05126143v1" target="_blank" rel="noopener">Le fondement phénoménologique de la critique de l’aliénation chez Marx</a><p class="et-m">Benoît Sibille<span class="et-r">Historical Materialism in Paris</span></p></div><p class="et-k"><span>Communication</span></p></li>
-<li class="et-l"><span class="et-y">2025</span><div><a class="et-t" href="https://hal.science/hal-05776586v1" target="_blank" rel="noopener">Le marxisme de Tina Modotti</a><p class="et-m">Andréa Francine Batista, Yuri Martins-Fontes, Aloys Abraham, Emma Tyrou, Félix Gay, Jean-Ganesh Faria Leblanc et al.</p></div><p class="et-k"><span>Livre</span></p></li>
-<li class="et-l"><span class="et-y">2025</span><div><a class="et-t" href="https://hal.science/hal-05776587v1" target="_blank" rel="noopener">Le marxisme de Vicente Lombardo Toledano</a><p class="et-m">Pedro Rocha Curado, Athos Vieira, Aloys Abraham, Emma Tyrou, Félix Gay, Jean-Ganesh Faria Leblanc et al.</p></div><p class="et-k"><span>Livre</span></p></li>
-<li class="et-l"><span class="et-y">2025</span><div><a class="et-t" href="https://hal.science/hal-05783998v1" target="_blank" rel="noopener">Le Style de Marx</a><p class="et-m">Vincent Berthelier<span class="et-r">Les éditions sociales</span></p></div><p class="et-k"><span>Livre</span></p></li>
-<li class="et-l"><span class="et-y">2025</span><div><a class="et-t" href="https://univ-pantheon-assas.hal.science/hal-05337258v1" target="_blank" rel="noopener">Marx, « grand penseur » et/ou « sophiste maudit »</a><p class="et-m">Philippe Raynaud<span class="et-r">Commentaire</span></p></div><p class="et-k"><span>Article</span></p></li>
-<li class="et-l"><span class="et-y">2025</span><div><a class="et-t" href="https://hal.science/hal-05183337v1" target="_blank" rel="noopener">Marx, Engels et le jacobinisme</a><p class="et-m">Guilhem Mevel</p></div><p class="et-k"><span>Autre</span></p></li>
-<li class="et-l"><span class="et-y">2025</span><div><a class="et-t" href="https://shs.hal.science/halshs-05471184v1" target="_blank" rel="noopener">Marx, penseur de l'idéologie</a><p class="et-m">Jean-Christophe Angaut<span class="et-r">Cahiers philosophiques</span></p></div><p class="et-k"><span>Article</span></p></li>
-<li class="et-l"><span class="et-y">2025</span><div><a class="et-t" href="https://shs.hal.science/halshs-05098780v1" target="_blank" rel="noopener">Marxisme(s) et humanisme(s) [Entretien avec Stéphanie Roza, réalisé par Jean Quétier]</a><p class="et-m">Stéphanie Roza, Jean Quétier<span class="et-r">Actuel Marx</span></p></div><p class="et-k"><span>Autre</span></p></li>
-<!-- ETUDES:LISTE:FIN --></ol>
-  <div class="et-vide" id="etVide" hidden><p>Aucune étude ne correspond.</p><button type="button" id="etTout">Effacer les filtres</button></div>
-  <button class="et-plus" id="etPlus" type="button" hidden>Afficher la suite</button>
+
+  <div class="meuble" role="group" aria-label="Thèmes"><ul><!-- ETUDES:TIROIRS:DÉBUT --><li><button type="button" class="tr" data-th="" aria-pressed="true"><span class="tr-e"><b>Tout le fichier</b><i data-n>1 009</i></span></button></li><li><button type="button" class="tr" data-th="philosophie" aria-pressed="false"><span class="tr-e"><b>Philosophie</b><i data-n>193</i></span></button></li><li><button type="button" class="tr" data-th="economie" aria-pressed="false"><span class="tr-e"><b>Économie</b><i data-n>158</i></span></button></li><li><button type="button" class="tr" data-th="travail" aria-pressed="false"><span class="tr-e"><b>Travail et aliénation</b><i data-n>99</i></span></button></li><li><button type="button" class="tr" data-th="politique" aria-pressed="false"><span class="tr-e"><b>Politique et État</b><i data-n>306</i></span></button></li><li><button type="button" class="tr" data-th="histoire" aria-pressed="false"><span class="tr-e"><b>Histoire</b><i data-n>145</i></span></button></li><li><button type="button" class="tr" data-th="societe" aria-pressed="false"><span class="tr-e"><b>Sociologie et anthropologie</b><i data-n>87</i></span></button></li><li><button type="button" class="tr" data-th="marxismes" aria-pressed="false"><span class="tr-e"><b>Les marxismes</b><i data-n>145</i></span></button></li><li><button type="button" class="tr" data-th="ecologie" aria-pressed="false"><span class="tr-e"><b>Écologie</b><i data-n>42</i></span></button></li><li><button type="button" class="tr" data-th="genre" aria-pressed="false"><span class="tr-e"><b>Féminisme et genre</b><i data-n>19</i></span></button></li><li><button type="button" class="tr" data-th="monde" aria-pressed="false"><span class="tr-e"><b>Empires et mondes</b><i data-n>107</i></span></button></li><li><button type="button" class="tr" data-th="arts" aria-pressed="false"><span class="tr-e"><b>Arts et littérature</b><i data-n>48</i></span></button></li><li><button type="button" class="tr" data-th="religion" aria-pressed="false"><span class="tr-e"><b>Religion</b><i data-n>43</i></span></button></li><li><button type="button" class="tr" data-th="psy" aria-pressed="false"><span class="tr-e"><b>Psychologie et psychanalyse</b><i data-n>38</i></span></button></li><li><button type="button" class="tr" data-th="textes" aria-pressed="false"><span class="tr-e"><b>Éditions et traductions</b><i data-n>54</i></span></button></li><!-- ETUDES:TIROIRS:FIN --></ul></div>
+
+  <section class="et-une" id="etUne" aria-labelledby="etUneH">
+    <h2 id="etUneH">Les plus citées</h2>
+    <ul><!-- ETUDES:UNE:DÉBUT --><li><a class="fb" data-sonde-fond="#efe2c3,#dad1b9" href="https://openalex.org/W616845048" target="_blank" rel="noopener"><span class="fb-a">Jacques Derrida</span><span class="fb-t">Spectres de Marx : l'État de la dette, le travail du deuil et la nouvelle Internationale</span><span class="fb-p"><span>1993</span><span>citée 845 fois</span></span></a></li><li><a class="fb" data-sonde-fond="#efe2c3,#dad1b9" href="https://doi.org/10.3917/dec.althu.2005.01" target="_blank" rel="noopener"><span class="fb-a">Louis Althusser</span><span class="fb-t">Pour Marx</span><span class="fb-p"><span>1965</span><span>citée 313 fois</span></span></a></li><li><a class="fb" data-sonde-fond="#efe2c3,#dad1b9" href="https://bibliotheques-specialisees.paris.fr/ark:/73873/pf0000288475" target="_blank" rel="noopener"><span class="fb-a">Étienne Balibar</span><span class="fb-t">La crainte des masses : politique et philosophie avant et après Marx</span><span class="fb-p"><span>1997</span><span>citée 251 fois</span></span></a></li><li><a class="fb" data-sonde-fond="#efe2c3,#dad1b9" href="https://bibliotheque.insa-lyon.fr/recherche/viewnotice/clef/LEMARXISMEETLAPHILOSOPHIEDULANGAGE-ESSAIDAPPLICATIONDE-BAKHTINEM-49-LESEDDEMINUIT-1977-1/id/476715" target="_blank" rel="noopener"><span class="fb-a">Mikhaïl Bakhtine et al.</span><span class="fb-t">Le marxisme et la philosophie du langage</span><span class="fb-p"><span>1977</span><span>citée 164 fois</span></span></a></li><li><a class="fb" data-sonde-fond="#efe2c3,#dad1b9" href="https://openalex.org/W1585086732" target="_blank" rel="noopener"><span class="fb-a">Henri Lefebvre</span><span class="fb-t">La pensée marxiste et la ville</span><span class="fb-p"><span>1972</span><span>citée 159 fois</span></span></a></li><!-- ETUDES:UNE:FIN --></ul>
+  </section>
+
+  <div class="et-corps">
+    <aside class="et-cote" id="etCote" aria-label="Filtres">
+      <div class="co-f"><strong>Filtres</strong><button type="button" id="etFerme" aria-label="Fermer les filtres"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13"/></svg></button></div>
+      <div>
+        <button type="button" class="sw" id="etLibre" role="switch" aria-checked="false"><span>Accès libre</span><span></span></button>
+        <button type="button" class="sw" id="etLarge" role="switch" aria-checked="false"><span>Études voisines<small>Marx dans les mots-clés seulement</small></span><span></span></button>
+        <p class="co-t"><label for="etNo">Notion</label></p>
+        <select id="etNo"><!-- ETUDES:NOTIONS:DÉBUT --><option value="">Toutes</option><option value="accumulation">Accumulation (9)</option><option value="accumulation-primitive">Accumulation primitive (1)</option><option value="argent">Argent (5)</option><option value="armee-de-reserve">Armée de réserve (2)</option><option value="besoins">Besoins (2)</option><option value="bourgeoisie">Bourgeoisie (10)</option><option value="communisme">Communisme (73)</option><option value="cooperation">Coopération (8)</option><option value="corvee-esclave-salarie">Corvée · esclave · salarié (5)</option><option value="division-du-travail">Division du travail (8)</option><option value="etre-generique">Être générique (2)</option><option value="fetichisme">Fétichisme de la marchandise (15)</option><option value="fonctions-de-la-monnaie">Les fonctions de la monnaie (20)</option><option value="force-de-travail">Force de travail (2)</option><option value="forme-salaire">La forme-salaire (10)</option><option value="forme-valeur">La forme-valeur (19)</option><option value="idees-dominantes">Idées dominantes (34)</option><option value="journee-de-travail">Journée de travail (1)</option><option value="loi-tendancielle">Loi tendancielle de la baisse du taux de profit (3)</option><option value="lutte-des-classes">Lutte des classes (21)</option><option value="machine-outil">Machine-outil (6)</option><option value="objectivation">Objectivation (4)</option><option value="plus-value">Plus-value (24)</option><option value="pouvoir-politique">Pouvoir politique (34)</option><option value="proletariat">Prolétariat (19)</option><option value="propriete-privee">Propriété privée (12)</option><option value="travail-aliene">Travail aliéné (23)</option><option value="travail-mort-et-vivant">Travail mort et travail vivant (1)</option><option value="valeur-d-usage-et-valeur">Valeur d'usage et valeur (1)</option><!-- ETUDES:NOTIONS:FIN --></select>
+      </div>
+      <div role="group" aria-labelledby="etKt"><p class="co-t" id="etKt">Type</p><ul><!-- ETUDES:TYPES:DÉBUT --><li><button type="button" class="ch" data-k="article" aria-pressed="false"><span>Article</span><i data-n>442</i></button></li><li><button type="button" class="ch" data-k="livre" aria-pressed="false"><span>Livre</span><i data-n>255</i></button></li><li><button type="button" class="ch" data-k="chapitre" aria-pressed="false"><span>Chapitre</span><i data-n>129</i></button></li><li><button type="button" class="ch" data-k="these" aria-pressed="false"><span>Thèse</span><i data-n>29</i></button></li><li><button type="button" class="ch" data-k="colloque" aria-pressed="false"><span>Communication</span><i data-n>103</i></button></li><li><button type="button" class="ch" data-k="recension" aria-pressed="false"><span>Compte rendu</span><i data-n>4</i></button></li><li><button type="button" class="ch" data-k="autre" aria-pressed="false"><span>Autre</span><i data-n>47</i></button></li><!-- ETUDES:TYPES:FIN --></ul></div>
+      <div role="group" aria-labelledby="etOt"><p class="co-t" id="etOt">Œuvre étudiée</p><ul><!-- ETUDES:OEUVRES:DÉBUT --><li><button type="button" class="ch" data-oe="capital-1" aria-pressed="false"><span>Le Capital</span><i data-n>29</i></button></li><li><button type="button" class="ch" data-oe="manuscrits-1844" aria-pressed="false"><span>Manuscrits de 1844</span><i data-n>25</i></button></li><li><button type="button" class="ch" data-oe="manifeste-parti-communiste" aria-pressed="false"><span>Manifeste du parti communiste</span><i data-n>4</i></button></li><li><button type="button" class="ch" data-oe="grundrisse" aria-pressed="false"><span>Grundrisse</span><i data-n>0</i></button></li><li><button type="button" class="ch" data-oe="ideologie-allemande" aria-pressed="false"><span>L’Idéologie allemande</span><i data-n>3</i></button></li><li><button type="button" class="ch" data-oe="contribution-critique-economie-politique" aria-pressed="false"><span>Contribution de 1859</span><i data-n>1</i></button></li><li><button type="button" class="ch" data-oe="dix-huit-brumaire" aria-pressed="false"><span>Le 18 Brumaire</span><i data-n>2</i></button></li><li><button type="button" class="ch" data-oe="critique-hegel" aria-pressed="false"><span>Critique de Hegel, Question juive</span><i data-n>4</i></button></li><li><button type="button" class="ch" data-oe="guerre-civile" aria-pressed="false"><span>La Guerre civile en France</span><i data-n>0</i></button></li><!-- ETUDES:OEUVRES:FIN --></ul></div>
+      <div class="co-v"><button type="button" id="etVoir">Voir les études</button></div>
+    </aside>
+    <div class="et-voile" id="etVoile"></div>
+    <div class="et-res">
+      <div class="et-h">
+        <h2 id="etN" tabindex="-1">Dernières parutions</h2>
+        <button type="button" class="et-filt" id="etFilt" aria-expanded="false" aria-controls="etCote">Filtres <b id="etFiltN" hidden></b></button>
+        <div class="et-tri" id="etTri" role="group" aria-label="Trier">
+          <button type="button" data-tri="recent" aria-pressed="true">Récentes</button>
+          <button type="button" data-tri="cite" aria-pressed="false">Plus citées</button>
+          <button type="button" data-tri="ancien" aria-pressed="false">Anciennes</button>
+        </div>
+      </div>
+      <div class="et-puces" id="etPuces"></div>
+      <div class="et-liste" id="etListe"><!-- ETUDES:LISTE:DÉBUT --><section class="et-an"><h3>2026</h3><ol class="et-o"><li class="et-l" data-id="hal:hal-05840017"><div class="et-x"><a class="et-t" href="https://hal.science/hal-05840017v1" target="_blank" rel="noopener">Critique de l’aliénation et contradiction phénoménologique du capitalisme chez Karl Marx</a><p class="et-a"><a href="#q=Beno%C3%AEt%20Sibille">Benoît Sibille</a></p><p class="et-m">Article, <i>Actuel Marx</i></p></div><div class="et-g"><button type="button" class="et-cit" data-cit aria-label="Copier la référence : Critique de l’aliénation et contradiction phénoménologique du capitalisme chez Karl Marx">Citer</button></div></li><li class="et-l" data-id="hal:hal-05552828"><div class="et-x"><a class="et-t" href="https://lilloa.hal.science/hal-05552828v1" target="_blank" rel="noopener">Economie politique critique ou critique de l’économie politique. De l’utilité de la fantomalisation du raisonnement marxien par la déconstruction derridienne</a><p class="et-a"><a href="#q=Richard%20Sobel">Richard Sobel</a></p><p class="et-m">Chapitre, <i>Raisonner en sciences humaines</i></p></div><div class="et-g"><button type="button" class="et-cit" data-cit aria-label="Copier la référence : Economie politique critique ou critique de l’économie politique. De l’utilité de la fantomalisation du raisonnement marxien par la déconstruction derridienne">Citer</button></div></li><li class="et-l" data-id="hal:hal-05544229"><div class="et-x"><a class="et-t" href="https://sciencespo.hal.science/hal-05544229v1" target="_blank" rel="noopener">Gramsci : l’autre grand marxiste</a><p class="et-a"><a href="#q=J%C3%A9r%C3%B4me%20Sgard">Jérôme Sgard</a></p><p class="et-m">Article, <i>L'Économie politique</i></p></div><div class="et-g"><button type="button" class="et-cit" data-cit aria-label="Copier la référence : Gramsci : l’autre grand marxiste">Citer</button></div></li><li class="et-l" data-id="hal:hal-05698164"><div class="et-x"><a class="et-t" href="https://hal.science/hal-05698164v1" target="_blank" rel="noopener">La Chine est-elle communiste ? Autopsie d'un marxisme sans prolétariat</a><p class="et-a"><a href="#q=Romain%20Blachier">Romain Blachier</a></p><p class="et-m">Article, <i>Conflits. Revue de Géopolitique</i></p></div><div class="et-g"><button type="button" class="et-cit" data-cit aria-label="Copier la référence : La Chine est-elle communiste ? Autopsie d'un marxisme sans prolétariat">Citer</button></div></li><li class="et-l" data-id="hal:hal-05805852"><div class="et-x"><a class="et-t" href="https://hal.science/hal-05805852v1" target="_blank" rel="noopener">Le concept économique de société. L'invention de Smith et ses transformations par Marx et Walras</a><p class="et-a"><a href="#q=Marlyse%20Pouchol">Marlyse Pouchol</a></p><p class="et-m">Article, <i>Revue d'histoire de la pensée économique</i></p></div><div class="et-g"><button type="button" class="et-cit" data-cit aria-label="Copier la référence : Le concept économique de société. L'invention de Smith et ses transformations par Marx et Walras">Citer</button></div></li><li class="et-l" data-id="hal:hal-05779795"><div class="et-x"><a class="et-t" href="https://hal.science/hal-05779795v1" target="_blank" rel="noopener">Le développement des individus comme mesure de la richesse sociale chez Marx</a><p class="et-a"><a href="#q=William%20Quintin">William Quintin</a></p><p class="et-m">Communication, <i>« Marxisme et anthropologie. Penser l'homme, la société et les rapports sociaux »</i></p></div><div class="et-g"><a class="et-lire" href="https://hal.science/hal-05779795v1" target="_blank" rel="noopener" aria-label="Lire en accès libre : Le développement des individus comme mesure de la richesse sociale chez Marx">Lire</a><button type="button" class="et-cit" data-cit aria-label="Copier la référence : Le développement des individus comme mesure de la richesse sociale chez Marx">Citer</button></div></li><li class="et-l" data-id="hal:hal-05776585"><div class="et-x"><a class="et-t" href="https://hal.science/hal-05776585v1" target="_blank" rel="noopener">Le marxisme d'Aimé Césaire</a><p class="et-a"><a href="#q=Dennis%20Oliveira">Dennis Oliveira</a>, <a href="#q=Aloys%20Abraham">Aloys Abraham</a>, <a href="#q=Emma%20Tyrou">Emma Tyrou</a>, <a href="#q=F%C3%A9lix%20Gay">Félix Gay</a>, <a href="#q=Jean-Ganesh%20Faria%20Leblanc">Jean-Ganesh Faria Leblanc</a>, <a href="#q=Laure%20Guillot-Farnetti">Laure Guillot-Farnetti</a></p><p class="et-m">Livre</p></div><div class="et-g"><button type="button" class="et-cit" data-cit aria-label="Copier la référence : Le marxisme d'Aimé Césaire">Citer</button></div></li><li class="et-l" data-id="hal:hal-05601356"><div class="et-x"><a class="et-t" href="https://sciencespo.hal.science/hal-05601356v1" target="_blank" rel="noopener">Le marxisme écologique</a><p class="et-a"><a href="#q=Marius%20Bickhardt">Marius Bickhardt</a>, <a href="#q=Gauthier%20Delozi%C3%A8re">Gauthier Delozière</a>, <a href="#q=Cannelle%20Gignoux">Cannelle Gignoux</a></p><p class="et-m">Livre, <i>La Découverte</i></p></div><div class="et-g"><button type="button" class="et-cit" data-cit aria-label="Copier la référence : Le marxisme écologique">Citer</button></div></li><li class="et-l" data-id="hal:hal-05906496"><div class="et-x"><a class="et-t" href="https://lilloa.hal.science/hal-05906496v1" target="_blank" rel="noopener">Le naturalisme historique : la « French Touch » du marxisme écologique ?</a><p class="et-a"><a href="#q=Richard%20Sobel">Richard Sobel</a></p><p class="et-m">Article, <i>Revue Française de Socio-Economie</i></p></div><div class="et-g"><button type="button" class="et-cit" data-cit aria-label="Copier la référence : Le naturalisme historique : la « French Touch » du marxisme écologique ?">Citer</button></div></li><li class="et-l" data-id="hal:hal-05776571"><div class="et-x"><a class="et-t" href="https://hal.science/hal-05776571v1" target="_blank" rel="noopener">Lire Marx à voix haute. Circulation orale des idées en Amérique latine (XIXe-XXe siècle)</a><p class="et-a"><a href="#q=Aloys%20Abraham">Aloys Abraham</a></p><p class="et-m">Communication, <i>Séminaire des doctorants de FRAMESPA</i></p></div><div class="et-g"><button type="button" class="et-cit" data-cit aria-label="Copier la référence : Lire Marx à voix haute. Circulation orale des idées en Amérique latine (XIXe-XXe siècle)">Citer</button></div></li><li class="et-l" data-id="hal:halshs-05763770"><div class="et-x"><a class="et-t" href="https://shs.hal.science/halshs-05763770v1" target="_blank" rel="noopener">Marion Labeÿ, Victor Fay (1903-1991). Itinéraire d’un marxiste hétérodoxe au sein du mouvement ouvrier français , Vulaines-sur-Seine, Éditions du Croquant, « Dossiers et documents de l’ITS », 2023, 282 p</a><p class="et-a"><a href="#q=Paul%20Boulland">Paul Boulland</a></p><p class="et-m">Article, <i>Le Mouvement social</i></p></div><div class="et-g"><button type="button" class="et-cit" data-cit aria-label="Copier la référence : Marion Labeÿ, Victor Fay (1903-1991). Itinéraire d’un marxiste hétérodoxe au sein du mouvement ouvrier français , Vulaines-sur-Seine, Éditions du Croquant, « Dossiers et documents de l’ITS », 2023, 282 p">Citer</button></div></li><li class="et-l" data-id="hal:hal-05724324"><div class="et-x"><a class="et-t" href="https://hal.science/hal-05724324v1" target="_blank" rel="noopener">Marx, Karl</a><p class="et-a"><a href="#q=Hannes%20Opelz">Hannes Opelz</a>, <a href="#q=Benjamin%20Noys">Benjamin Noys</a></p><p class="et-m">Chapitre, <i>Dictionnaire Maurice Blanchot</i></p></div><div class="et-g"><button type="button" class="et-cit" data-cit aria-label="Copier la référence : Marx, Karl">Citer</button></div></li><li class="et-l" data-id="hal:hal-05760012"><div class="et-x"><a class="et-t" href="https://hal.science/hal-05760012v1" target="_blank" rel="noopener">Matérialisme et communisme chez Marx et Dézamy</a><p class="et-a"><a href="#q=Jean%20Lawruszenko">Jean Lawruszenko</a>, <a href="#q=Fabien%20Tarrit">Fabien Tarrit</a></p><p class="et-m">Article, <i>Actuel Marx</i></p></div><div class="et-g"><button type="button" class="et-cit" data-cit aria-label="Copier la référence : Matérialisme et communisme chez Marx et Dézamy">Citer</button></div></li><li class="et-l" data-id="hal:hal-05776567"><div class="et-x"><a class="et-t" href="https://hal.science/hal-05776567v1" target="_blank" rel="noopener">Que faire de Marx ? « Ni calque ni copie » : le marxisme décolonial de Mariátegui</a><p class="et-a"><a href="#q=Aloys%20Abraham">Aloys Abraham</a></p><p class="et-m">Chapitre, <i>Penser avec les études décoloniales</i></p></div><div class="et-g"><button type="button" class="et-cit" data-cit aria-label="Copier la référence : Que faire de Marx ? « Ni calque ni copie » : le marxisme décolonial de Mariátegui">Citer</button></div></li><li class="et-l" data-id="hal:hal-04983351"><div class="et-x"><a class="et-t" href="https://hal.science/hal-04983351v1" target="_blank" rel="noopener">Que fait Latour à Marx ?</a><p class="et-a"><a href="#q=Capucine%20Mouroux">Capucine Mouroux</a></p><p class="et-m">Article, <i>La Pensée</i></p></div><div class="et-g"><button type="button" class="et-cit" data-cit aria-label="Copier la référence : Que fait Latour à Marx ?">Citer</button></div></li><li class="et-l" data-id="hal:hal-05617351"><div class="et-x"><a class="et-t" href="https://hal.science/hal-05617351v1" target="_blank" rel="noopener">Suzanne Engelson, alias Marie Bor, marxiste, féministe, balzacienne et « contre-balzacienne »</a><p class="et-a"><a href="#q=Mario%20Ranieri%20Martinotti">Mario Ranieri Martinotti</a></p><p class="et-m">Chapitre, <i>Balzac et la question femme. Des filles d’Ève</i></p></div><div class="et-g"><button type="button" class="et-cit" data-cit aria-label="Copier la référence : Suzanne Engelson, alias Marie Bor, marxiste, féministe, balzacienne et « contre-balzacienne »">Citer</button></div></li><li class="et-l" data-id="hal:hal-05466603"><div class="et-x"><a class="et-t" href="https://hal.science/hal-05466603v1" target="_blank" rel="noopener">Une lecture de &quot;Praxis et communisme. Recherches phénoménologiques à partir de Marx et Husserl&quot; de Benoît Sibille</a><p class="et-a"><a href="#q=Charles%20Bobant">Charles Bobant</a></p><p class="et-m">Communication, <i>Présentations croisées des ouvrages des enseignants-chercheurs titulaires de la Faculté de Philosophie de l'Institut Catholique de Paris</i></p></div><div class="et-g"><a class="et-lire" href="https://hal.science/hal-05466603v1" target="_blank" rel="noopener" aria-label="Lire en accès libre : Une lecture de &quot;Praxis et communisme. Recherches phénoménologiques à partir de Marx et Husserl&quot; de Benoît Sibille">Lire</a><button type="button" class="et-cit" data-cit aria-label="Copier la référence : Une lecture de &quot;Praxis et communisme. Recherches phénoménologiques à partir de Marx et Husserl&quot; de Benoît Sibille">Citer</button></div></li></ol></section><section class="et-an"><h3>2025</h3><ol class="et-o"><li class="et-l" data-id="hal:hal-05332143"><div class="et-x"><a class="et-t" href="https://hal.science/hal-05332143v1" target="_blank" rel="noopener">« Des “jacobins” au jeune Marx : les intellectuels allemands et les révolutions françaises »</a><p class="et-a"><a href="#q=Lucien%20Calvi%C3%A9">Lucien Calvié</a></p><p class="et-m">Chapitre, <i>La Révolution française dans le monde allemand</i></p></div><div class="et-g"><button type="button" class="et-cit" data-cit aria-label="Copier la référence : « Des “jacobins” au jeune Marx : les intellectuels allemands et les révolutions françaises »">Citer</button></div></li><li class="et-l" data-id="hal:hal-05342259"><div class="et-x"><a class="et-t" href="https://hal.science/hal-05342259v1" target="_blank" rel="noopener">« Le rouge et le vert : Vincent Labeyrie, un savant écologiste et marxiste au PCF »</a><p class="et-a"><a href="#q=Hugo%20Melchior">Hugo Melchior</a>, <a href="#q=Philippe%20Kernaleguen">Philippe Kernaleguen</a></p><p class="et-m">Chapitre, <i>L’écologisation de la vie politique depuis les années 1960 (France – Europe)</i></p></div><div class="et-g"><button type="button" class="et-cit" data-cit aria-label="Copier la référence : « Le rouge et le vert : Vincent Labeyrie, un savant écologiste et marxiste au PCF »">Citer</button></div></li><li class="et-l" data-id="hal:hal-05349959"><div class="et-x"><a class="et-t" href="https://hal.science/hal-05349959v1" target="_blank" rel="noopener">[ CR de lecture ] - Guillaume Fondu, La naissance du marxisme. Allemagne, Russie, URSS</a><p class="et-a"><a href="#q=Marie%20Lucas">Marie Lucas</a></p><p class="et-m">Article, <i>Revue d'histoire des sciences humaines</i></p></div><div class="et-g"><a class="et-lire" href="https://hal.science/hal-05349959v1" target="_blank" rel="noopener" aria-label="Lire en accès libre : [ CR de lecture ] - Guillaume Fondu, La naissance du marxisme. Allemagne, Russie, URSS">Lire</a><button type="button" class="et-cit" data-cit aria-label="Copier la référence : [ CR de lecture ] - Guillaume Fondu, La naissance du marxisme. Allemagne, Russie, URSS">Citer</button></div></li><li class="et-l" data-id="hal:hal-05419800"><div class="et-x"><a class="et-t" href="https://hal.science/hal-05419800v1" target="_blank" rel="noopener">Anthropologie, marxisme et politique : passé et présent</a><p class="et-a"><a href="#q=Riccardo%20Ciavolella">Riccardo Ciavolella</a>, <a href="#q=Gianfranco%20Rebucini">Gianfranco Rebucini</a>, <a href="#q=Allison%20Sanders">Allison Sanders</a></p><p class="et-m">Article, <i>Condition humaine / Conditions politiques : revue internationale d'anthropologie du politique</i></p></div><div class="et-g"><button type="button" class="et-cit" data-cit aria-label="Copier la référence : Anthropologie, marxisme et politique : passé et présent">Citer</button></div></li><li class="et-l" data-id="hal:hal-04988426"><div class="et-x"><a class="et-t" href="https://hal.science/hal-04988426v1" target="_blank" rel="noopener">Armée et marxisme</a><p class="et-a"><a href="#q=Hadrien%20Clouet">Hadrien Clouet</a></p><p class="et-m">Article, <i>Les Champs de Mars : revue d'études sur la guerre et la paix</i></p></div><div class="et-g"><button type="button" class="et-cit" data-cit aria-label="Copier la référence : Armée et marxisme">Citer</button></div></li><li class="et-l" data-id="hal:hal-04636491"><div class="et-x"><a class="et-t" href="https://hal.science/hal-05094100v1" target="_blank" rel="noopener">Combattre la ''subversion marxiste''. L'anti et contre-subversion des Comités pour la défense de la République (1968-1978)</a><p class="et-a"><a href="#q=Bryan%20Muller">Bryan Muller</a></p><p class="et-m">Chapitre, <i>L’anticommunisme en France et en Europe (1917-1991)</i></p></div><div class="et-g"><a class="et-lire" href="https://hal.science/hal-05094100v1" target="_blank" rel="noopener" aria-label="Lire en accès libre : Combattre la ''subversion marxiste''. L'anti et contre-subversion des Comités pour la défense de la République (1968-1978)">Lire</a><button type="button" class="et-cit" data-cit aria-label="Copier la référence : Combattre la ''subversion marxiste''. L'anti et contre-subversion des Comités pour la défense de la République (1968-1978)">Citer</button></div></li><li class="et-l" data-id="hal:hal-05555898"><div class="et-x"><a class="et-t" href="https://hal.science/hal-05555898v1" target="_blank" rel="noopener">Coopération, machines et association : Marx versus Proudhon à l’aune de la critique socio-écologique contemporaine</a><p class="et-a"><a href="#q=Federico%20Puletti">Federico Puletti</a></p><p class="et-m">Article, <i>Revue d'histoire de la pensée économique</i></p></div><div class="et-g"><button type="button" class="et-cit" data-cit aria-label="Copier la référence : Coopération, machines et association : Marx versus Proudhon à l’aune de la critique socio-écologique contemporaine">Citer</button></div></li><li class="et-l" data-id="hal:halshs-05410696"><div class="et-x"><a class="et-t" href="https://shs.hal.science/halshs-05410696v1" target="_blank" rel="noopener">De l’appropriation légitime de biens naturels par les pauvres : Considérations juridiques du jeune Marx autour du “vol de bois”</a><p class="et-a"><a href="#q=Samuel%20Sanchez">Samuel Sanchez</a></p><p class="et-m">Communication, <i>Droit, nature, environnement</i></p></div><div class="et-g"><button type="button" class="et-cit" data-cit aria-label="Copier la référence : De l’appropriation légitime de biens naturels par les pauvres : Considérations juridiques du jeune Marx autour du “vol de bois”">Citer</button></div></li><li class="et-l" data-id="hal:hal-05676828"><div class="et-x"><a class="et-t" href="https://hal.science/hal-05676828v1" target="_blank" rel="noopener">Découvrir le marxisme écologique</a><p class="et-a"><a href="#q=Alexis%20Cukier">Alexis Cukier</a>, <a href="#q=Paul%20Guillibert">Paul Guillibert</a></p><p class="et-m">Livre, <i>La Dispute</i></p></div><div class="et-g"><button type="button" class="et-cit" data-cit aria-label="Copier la référence : Découvrir le marxisme écologique">Citer</button></div></li><li class="et-l" data-id="hal:hal-05491787"><div class="et-x"><a class="et-t" href="https://hal.science/hal-05491787v1" target="_blank" rel="noopener">Du marxisme-léninisme au néolibéralisme, cinquante ans de paternalisme autoritaire</a><p class="et-a"><a href="#q=Michel%20Cahen">Michel Cahen</a></p><p class="et-m">Communication, <i>Development Studies Seminars 2025-2026. Do Partido Único ‘Marxista-Leninista’ ao Partido Hegemónico Neoliberal: Cinquenta anos de paternalismo autoritário em Angola e Moçambique</i></p></div><div class="et-g"><button type="button" class="et-cit" data-cit aria-label="Copier la référence : Du marxisme-léninisme au néolibéralisme, cinquante ans de paternalisme autoritaire">Citer</button></div></li><li class="et-l" data-id="hal:hal-05776584"><div class="et-x"><a class="et-t" href="https://hal.science/hal-05776584v1" target="_blank" rel="noopener">Eric Williams, pionnier du marxisme caribéen</a><p class="et-a"><a href="#q=Gustavo%20Velloso">Gustavo Velloso</a>, <a href="#q=Aloys%20Abraham">Aloys Abraham</a>, <a href="#q=Emma%20Tyrou">Emma Tyrou</a>, <a href="#q=F%C3%A9lix%20Gay">Félix Gay</a>, <a href="#q=Jean-Ganesh%20Faria%20Leblanc">Jean-Ganesh Faria Leblanc</a>, <a href="#q=Laure%20Guillot-Farnetti">Laure Guillot-Farnetti</a></p><p class="et-m">Livre</p></div><div class="et-g"><button type="button" class="et-cit" data-cit aria-label="Copier la référence : Eric Williams, pionnier du marxisme caribéen">Citer</button></div></li><li class="et-l" data-id="hal:hal-05462980"><div class="et-x"><a class="et-t" href="https://hal.science/hal-05462980v1" target="_blank" rel="noopener">Karl Marx, Notes sur James Mill</a><p class="et-a"><a href="#q=Alain%20Patrick%20Olivier">Alain Patrick Olivier</a>, <a href="#q=Herbert%20Holl">Herbert Holl</a>, <a href="#q=Maiwenn%20Roudaut">Maiwenn Roudaut</a></p><p class="et-m">Livre, <i>La Dispute</i></p></div><div class="et-g"><button type="button" class="et-cit" data-cit aria-label="Copier la référence : Karl Marx, Notes sur James Mill">Citer</button></div></li><li class="et-l" data-id="hal:hal-05183334"><div class="et-x"><a class="et-t" href="https://hal.science/hal-05183334v1" target="_blank" rel="noopener">L’héritage libéral dans la critique de Marx : entre « révolution bourgeoise » et approfondissement démocratique</a><p class="et-a"><a href="#q=Guilhem%20Mevel">Guilhem Mevel</a></p><p class="et-m">Article, <i>Raisons politiques</i></p></div><div class="et-g"><a class="et-lire" href="https://hal.science/hal-05183334v1" target="_blank" rel="noopener" aria-label="Lire en accès libre : L’héritage libéral dans la critique de Marx : entre « révolution bourgeoise » et approfondissement démocratique">Lire</a><button type="button" class="et-cit" data-cit aria-label="Copier la référence : L’héritage libéral dans la critique de Marx : entre « révolution bourgeoise » et approfondissement démocratique">Citer</button></div></li></ol></section><!-- ETUDES:LISTE:FIN --></div>
+      <p class="et-vide" id="etVide" hidden>Aucune étude ne correspond. Retirez un filtre.</p>
+      <button type="button" class="et-plus" id="etPlus" hidden>Afficher la suite</button>
+    </div>
+  </div>
 
   <section class="et-pied">
     <h2>D’où viennent ces références</h2>
+    <div>
     <p>De <a href="https://hal.science/">HAL</a>, l’archive ouverte de la recherche française, et
     d’<a href="https://openalex.org/">OpenAlex</a>, qui recense les publications du monde entier. Une étude
-    entre ici quand son titre nomme Marx ou le marxisme. «&nbsp;Études voisines&nbsp;» ajoute celles qui
-    ne le nomment que dans leurs mots-clés.</p>
+    entre ici quand son titre nomme Marx ou le marxisme. Le nombre de citations vient d’OpenAlex. <!-- ETUDES:DATE:DÉBUT -->Relevé de janvier 2027.<!-- ETUDES:DATE:FIN --></p>
     <p>Les thèmes sont attribués par des règles appliquées aux titres et aux mots-clés, sans lecture des
     textes&nbsp;: un classement peut donc être faux, et la liste n’est pas complète. Pour signaler une
     erreur ou un oubli&nbsp;: <a href="mailto:contact@liremarx.com">contact@liremarx.com</a>.</p>
+    </div>
   </section>
 </div>
 </main>
@@ -348,95 +201,6 @@ html:not(.js-et) .et-commandes,html:not(.js-et) .et-tri{display:none;}
 <script src="/oeuvres/shell.js?v=36"></script>
 <script src="/oeuvres/shell-social.js?v=2"></script>
 <script>installShell({ workTitle: 'Études sur Marx', tabs: [] });</script>
-<script>
-(function(){
-  var $ = function(i){ return document.getElementById(i); }, PAS = 40;
-  var cat = null, vus = [], montre = 0, minuteur = 0;
-  var E = { q:'', th:'', k:'', oe:'', an:'', l:false, v:false, no:'', tri:'recent' };
-  var VIDE = JSON.stringify(E);
-
-  function norm(s){ return String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[’‘]/g,"'"); }
-  function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
-  /* ⚠️ Redite de `ligne()` dans tools/etudes.mjs : les deux bougent ENSEMBLE. */
-  function ligne(x){
-    return '<li class="et-l"><span class="et-y">' + (x.y > cat.an ? 'à par.' : x.y) + '</span><div><a class="et-t" href="' + esc(x.u) + '" target="_blank" rel="noopener">' + esc(x.t) + '</a>' +
-      '<p class="et-m">' + esc(x.a.join(', ')) + (x.pl ? ' et al.' : '') + (x.r ? '<span class="et-r">' + esc(x.r) + '</span>' : '') + '</p></div>' +
-      '<p class="et-k"><span>' + cat.types[x.k] + '</span>' + (x.l ? '<span class="et-libre">Accès libre</span>' : '') + '</p></li>';
-  }
-  /* `sauf` : les comptes des thèmes disent ce qu'on obtiendrait en les choisissant. */
-  function garde(x, mots, sauf){
-    if (!E.v && !E.no && x.f !== 2) return false;
-    if (!sauf && E.th && x.th.indexOf(E.th) < 0) return false;
-    if (E.k && x.k !== E.k) return false;
-    if (E.oe && x.oe.indexOf(E.oe) < 0) return false;
-    if (E.no && x.no.indexOf(E.no) < 0) return false;
-    if (E.l && !x.l) return false;
-    if (E.an){ var b = E.an.split('-'); if (x.y < +b[0] || x.y > +b[1]) return false; }
-    return mots.every(function(m){ return x.n.indexOf(m) >= 0; });
-  }
-  function suite(vise){
-    var bout = vus.slice(montre, montre + PAS);
-    $('etListe').insertAdjacentHTML('beforeend', bout.map(ligne).join(''));
-    var premier = $('etListe').children[montre];
-    montre += bout.length;
-    $('etPlus').hidden = montre >= vus.length;
-    if (vise && premier) premier.querySelector('a').focus();
-  }
-  function peint(){
-    var mots = norm(E.q).split(/\s+/).filter(Boolean);
-    vus = cat.etudes.filter(function(x){ return garde(x, mots); });
-    if (E.tri === 'cite') vus.sort(function(a,b){ return (b.c||0) - (a.c||0) || b.y - a.y; });
-    if (E.tri === 'ancien') vus.reverse();
-    $('etListe').innerHTML = ''; montre = 0; suite();
-    var n = vus.length, dit = n ? n.toLocaleString('fr-FR') + (n > 1 ? ' études' : ' étude') : 'Aucune étude';
-    $('etN').textContent = dit; $('etVide').hidden = !!n;
-    var parTh = {};
-    cat.etudes.forEach(function(x){ if (garde(x, mots, true)) x.th.forEach(function(t){ parTh[t] = (parTh[t]||0) + 1; }); });
-    document.querySelectorAll('.et-p').forEach(function(b){
-      b.setAttribute('aria-pressed', String(b.dataset.th === E.th));
-      b.querySelector('span').textContent = parTh[b.dataset.th] || 0;
-    });
-    $('etNotion').hidden = !E.no;
-    if (E.no){ var nom = (cat.noms[E.no] || E.no); $('etNotion').textContent = nom + ' ✕'; $('etNotion').setAttribute('aria-label', 'Retirer le filtre : ' + nom); }
-    var poses = [E.th, E.k, E.oe, E.an, E.l, E.v].filter(Boolean).length;
-    $('etFilt').textContent = poses ? 'Filtres (' + poses + ')' : 'Filtres';
-    return dit;
-  }
-  function adresse(){
-    var p = new URLSearchParams(), v = JSON.parse(VIDE);
-    Object.keys(E).forEach(function(c){ if (E[c] !== v[c]) p.set(c === 'no' ? 'notion' : c === 'th' ? 'theme' : c === 'oe' ? 'oeuvre' : c, E[c] === true ? '1' : E[c]); });
-    var h = p.toString();
-    history.replaceState(null, '', location.pathname + (h ? '#' + h : ''));
-  }
-  function lire(){
-    var p = new URLSearchParams(location.hash.slice(1)); E = JSON.parse(VIDE);
-    E.q = p.get('q') || ''; E.th = p.get('theme') || ''; E.k = p.get('k') || ''; E.oe = p.get('oeuvre') || '';
-    E.an = p.get('an') || ''; E.l = p.has('l'); E.v = p.has('v'); E.no = p.get('notion') || ''; E.tri = p.get('tri') || 'recent';
-    commandes();
-  }
-  function commandes(){
-    $('etQ').value = E.q; $('etType').value = E.k; $('etOeuvre').value = E.oe; $('etAnnees').value = E.an;
-    $('etLibre').checked = E.l; $('etLarge').checked = E.v; $('etTri').value = E.tri;
-  }
-  function change(){ var dit = peint(); adresse(); if (window.SHELL && SHELL.announce) SHELL.announce(dit); }
-
-  fetch('/etudes/catalogue.json?v=28b01ea4').then(function(r){ if (!r.ok) throw r.status; return r.json(); }).then(function(c){
-    cat = c; cat.an = +c.le.slice(0, 4);
-    cat.etudes.forEach(function(x){ x.n = norm(x.t + ' ' + x.a.join(' ') + ' ' + (x.r || '') + ' ' + x.y); });
-    document.documentElement.classList.add('js-et');
-    lire();
-    peint();
-    window.addEventListener('hashchange', function(){ lire(); peint(); });
-    $('etQ').addEventListener('input', function(){ E.q = this.value; clearTimeout(minuteur); minuteur = setTimeout(change, 180); });
-    $('etThemes').addEventListener('click', function(e){ var b = e.target.closest('.et-p'); if (b){ E.th = E.th === b.dataset.th ? '' : b.dataset.th; change(); } });
-    [['etType','k'],['etOeuvre','oe'],['etAnnees','an'],['etTri','tri']].forEach(function(p){ $(p[0]).addEventListener('change', function(){ E[p[1]] = this.value; change(); }); });
-    [['etLibre','l'],['etLarge','v']].forEach(function(p){ $(p[0]).addEventListener('change', function(){ E[p[1]] = this.checked; change(); }); });
-    $('etFilt').addEventListener('click', function(){ this.setAttribute('aria-expanded', String($('etOutils').classList.toggle('ouvert'))); });
-    $('etNotion').addEventListener('click', function(){ E.no = ''; change(); $('etN').focus({preventScroll:true}); });
-    $('etTout').addEventListener('click', function(){ E = JSON.parse(VIDE); commandes(); change(); $('etQ').focus(); });
-    $('etPlus').addEventListener('click', function(){ suite(true); });
-  }).catch(function(e){ console.warn('Catalogue des études indisponible :', e); });
-})();
-</script>
+<script src="/etudes/etudes.js?v=914007a1" data-catalogue="/etudes/catalogue.json?v=5b43ec82"></script>
 </body>
 </html>
