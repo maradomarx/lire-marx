@@ -290,7 +290,7 @@ const SITE_PAGES = [
   /* /karl-marx — la page-pilier sur l'homme : page-FICHIER, sans slash. */
   { file: 'karl-marx.html',            url: '/karl-marx',              priority: '0.9', changefreq: 'monthly' },
   /* /etudes-sur-marx — le catalogue de la recherche (tools/etudes.mjs). */
-  { file: 'etudes-sur-marx.html',      url: '/etudes-sur-marx',        priority: '0.8', changefreq: 'monthly' },
+  { file: 'etudes-sur-marx.html',      url: '/etudes-sur-marx',        priority: '0.8', changefreq: 'weekly' },
   /* /mentions-legales — page-FICHIER elle aussi. Priorité basse : ce n'est
      pas une page qu'on cherche, mais elle doit rester trouvable. */
   { file: 'mentions-legales.html',     url: '/mentions-legales',       priority: '0.3', changefreq: 'yearly' }
@@ -417,7 +417,7 @@ function blocEtudes(notions, max) {
   const e = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   const lis = ids.slice(0, max).map((id) => {
     const x = ETUDE.get(id);
-    return `        <li><a href="${e(x.u)}" target="_blank" rel="noopener">${e(x.t)}</a><span>${e(x.a.slice(0, 2).join(', '))}${x.a.length > 2 ? ' et al.' : ''}${x.r ? `, <i>${e(x.r)}</i>` : ''}, ${x.y}${x.l ? ' · accès libre' : ''}</span></li>`;
+    return `        <li><a href="/etudes-sur-marx#fiche=${encodeURIComponent(id)}">${e(x.t)}</a><span>${e(x.a.slice(0, 2).join(', '))}${x.a.length > 2 ? ' et al.' : ''}${x.r ? `, <i>${e(x.r)}</i>` : ''}, ${x.y}${x.l ? ' · accès libre' : ''}</span></li>`;
   });
   const tout = cles.length === 1 ? `/etudes-sur-marx#notion=${cles[0]}` : '/etudes-sur-marx';
   return `    <div class="nt-bloc nt-bloc--etudes">

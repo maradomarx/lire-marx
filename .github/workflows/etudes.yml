@@ -1,0 +1,42 @@
+# Les études sur Marx : le relevé hebdomadaire (voir tools/etudes.mjs).
+# Chaque lundi matin : relève la BnF, HAL, Crossref et OpenAlex, reconstruit le
+# catalogue et la page, et pousse sur main, ce qui redéploie le site. Si une
+# source ne répond pas ou si le catalogue rétrécit, l'outil s'arrête et rien
+# n'est publié : GitHub prévient par e-mail, et le site garde sa semaine d'avant.
+# Secret facultatif : OPENALEX_API_KEY (gratuit), pour relever tout OpenAlex.
+name: Études sur Marx, relevé hebdomadaire
+on:
+  schedule:
+    - cron: '17 4 * * 1'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: etudes
+jobs:
+  releve:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0   # les dates du plan du site viennent de l'historique
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Relever et reconstruire
+        env:
+          OPENALEX_API_KEY: ${{ secrets.OPENALEX_API_KEY }}
+        run: |
+          node tools/etudes.mjs
+          node tools/gen-seo.mjs
+      - name: Publier s'il y a du nouveau
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A
+          git diff --cached --quiet && exit 0
+          git commit -qm "Études sur Marx : relevé de la semaine"
+          node tools/gen-seo.mjs
+          git add -A && git commit -q --amend --no-edit
+          git push origin main

@@ -32,6 +32,7 @@ import { fileURLToPath } from 'node:url';
 
 process.chdir(join(dirname(fileURLToPath(import.meta.url)), '..'));
 const CACHE = join(tmpdir(), 'lire-marx-etudes');
+const ARGS = process.argv.slice(2);
 const CLE = process.env.OPENALEX_API_KEY || '';
 const MAIN = JSON.parse(readFileSync('etudes/main.json', 'utf8'));
 
@@ -106,10 +107,28 @@ async function releveCrossref() {
   }
   return out;
 }
+/* L'accès libre et les citations de chaque DOI, cinquante par demande : Crossref
+   ne les donne pas, et la page croyait fermés des articles que Cairn ouvre. */
+async function releveAcces(dois) {
+  const lots = []; for (let i = 0; i < dois.length; i += 50) lots.push(dois.slice(i, i + 50));
+  const out = {};
+  await Promise.all([1, 2, 3].map(async () => { while (lots.length) {
+    const l = lots.shift(), p = { filter: 'doi:' + l.join('|'), 'per-page': 50, select: 'doi,open_access,cited_by_count' };
+    if (CLE) p.api_key = CLE;
+    for (const x of (await json('https://api.openalex.org/works?' + new URLSearchParams(p))).results)
+      out[x.doi.replace('https://doi.org/', '').toLowerCase()] = [x.open_access.is_oa ? 1 : 0, x.cited_by_count || 0];
+  } }));
+  return out;
+}
 async function releve() {
   mkdirSync(CACHE, { recursive: true });
   const [bnf, cr, hal, oa1, oa2] = await Promise.all([releveBnf(), releveCrossref(), releveHal(), releveOpenAlex('marx'), releveOpenAlex('marxisme|marxiste|marxistes|marxien|marxienne')]);
-  writeFileSync(join(CACHE, 'releve.json'), JSON.stringify({ le: new Date().toISOString().slice(0, 10), bnf, cr, hal, oa: [...oa1, ...oa2] }));
+  const dois = [...new Set([...cr.map(x => x.DOI), ...hal.map(x => x.doiId_s)].filter(Boolean).map(d => d.toLowerCase()).filter(d => !/[|,&]/.test(d)))];
+  const acces = await releveAcces(dois);
+  /* une source muette ne doit pas vider la page : on s'arrête plutôt */
+  for (const [n, l, m] of [['BnF', bnf, 4000], ['Crossref', cr, 1200], ['HAL', hal, 1000], ['OpenAlex', [...oa1, ...oa2], 300], ['accès', Object.keys(acces), 1000]])
+    if (l.length < m) throw new Error(`${n} : ${l.length} notices seulement, relevé abandonné`);
+  writeFileSync(join(CACHE, 'releve.json'), JSON.stringify({ le: new Date().toISOString().slice(0, 10), acces, bnf, cr, hal, oa: [...oa1, ...oa2] }));
   console.log(`relevé : BnF ${bnf.length}, Crossref ${cr.length}, HAL ${hal.length}, OpenAlex ${oa1.length + oa2.length}${CLE ? '' : ' (sans clé : les plus citées)'}`);
 }
 
@@ -253,6 +272,9 @@ const NOTIONS = {
   'valeur-d-usage-et-valeur': /valeur d'usage|valeur d'echange/
 };
 
+/* les œuvres que le site sert : la fiche d'une étude y renvoie */
+const PAGES = Object.fromEntries(JSON.parse(readFileSync('oeuvres/bibliotheque.json', 'utf8')).works.filter(w => w.status === 'available').map(w => [w.id, '/' + w.path.replace(/^\//, '').replace(/\.html$/, '')]));
+
 function construit() {
   const f = join(CACHE, 'releve.json');
   if (!existsSync(f)) throw new Error('Aucun relevé : lancer d’abord node tools/etudes.mjs');
@@ -264,6 +286,8 @@ function construit() {
      mots-clés (fort 1). Le résumé ne suffit pas : essayé avec trois mentions au
      moins, il laissait entrer la fracturation électrique des roches (le
      « générateur de Marx ») et les archives parlementaires de 1830. */
+  for (const x of lus) if (x && x.r) x.r = x.r.replace(/^L Homme/, 'L’Homme');
+  for (const x of lus) if (x && x.doi && brut.acces[x.doi]) { const [l, c] = brut.acces[x.doi]; x.l = x.l || l; x.c = Math.max(x.c, c); }
   const gardes = lus.filter(x => {
     /* avant 1870, un « Marx » est toujours un autre */
     if (hors.has(x.id) || !x.t || !(x.y >= 1870) || !x.a.length || etranger(x.t)) return false;
@@ -286,6 +310,8 @@ function construit() {
       if (deja.k === 'livre' && x.k === 'livre' && x.y < deja.y){ deja.y = x.y; if (x.r) deja.r = x.r; }
       if (!deja.l && x.l) { deja.l = 1; deja.u = x.u; }
       if (!deja.r) deja.r = x.r;
+      if (!deja.doi) deja.doi = x.doi;
+      if (x.id.startsWith('bnf:')) deja.bnf = 1;
       deja.mots.push(...x.mots);
       if (deja.k === 'colloque' && x.k !== 'colloque' && x.k !== 'autre') { deja.k = x.k; deja.y = x.y; deja.r = x.r; deja.u = x.u; }
       cles.forEach(c => vus.set(c, deja));
@@ -315,16 +341,22 @@ function construit() {
     choix[k] = { n: cat.filter(x => x.no.some(e => e[0] === k)).length, ids: pris };
   }
   const nb = (liste, champ) => Object.fromEntries(liste.map(([id]) => [id, cat.filter(x => x[champ].includes(id)).length]));
+  /* la date d'entrée au catalogue : ce qui est nouveau se voit, et se filtre */
+  const avant = existsSync('etudes/catalogue.json') ? JSON.parse(readFileSync('etudes/catalogue.json', 'utf8')) : { etudes: [] };
+  const entree = new Map(avant.etudes.map(x => [x.id, x.e || ''])), memeJour = avant.etudes.length < 3000;
+  if (avant.etudes.length && cat.length < avant.etudes.length * .95) throw new Error(`Catalogue réduit de ${avant.etudes.length} à ${cat.length} : abandon`);
+  const entre = x => entree.has(x.id) ? entree.get(x.id) : memeJour || ARGS.includes('--sans-date') ? '' : brut.le;
+  const sujets = x => x.id.startsWith('bnf:') || x.bnf ? [...new Set(x.mots.map(m => m.split(' -- ').slice(0, 2).join(', ')))].slice(0, 6) : [];
   const out = {
     _: 'DÉRIVÉ par tools/etudes.mjs depuis HAL, le catalogue général de la BnF (Licence ouverte), Crossref et OpenAlex. Ne pas éditer à la main : voir etudes/main.json.',
     le: brut.le,
     types: TYPES,
     themes: THEMES.map(([id, t]) => ({ id, t, n: nb(THEMES, 'th')[id] })),
-    oeuvres: OEUVRES.map(([id, t]) => ({ id, t, n: nb(OEUVRES, 'oe')[id] })).filter(e => e.n),
+    oeuvres: OEUVRES.map(([id, t]) => ({ id, t, n: nb(OEUVRES, 'oe')[id], ...(PAGES[id] ? { h: PAGES[id] } : {}) })).filter(e => e.n),
     notions: choix,
     /* le nom affiché de la notion, lu dans sa page */
     noms: Object.fromEntries(Object.keys(NOTIONS).map(k => [k, net((readFileSync(`glossaire/${k}.html`, 'utf8').match(/<h1[^>]*>([^]*?)(?:<span|<\/h1>)/) || [])[1])])),
-    etudes: cat.map(x => ({ id: x.id, t: x.t, a: x.a.slice(0, 6), ...(x.a.length > 6 ? { pl: 1 } : {}), y: x.y, k: x.k, ...(x.r ? { r: x.r } : {}), u: x.u, ...(x.l ? { l: 1 } : {}),
+    etudes: cat.map(x => ({ id: x.id, t: x.t, a: x.a.slice(0, 6), ...(x.a.length > 6 ? { pl: 1 } : {}), y: x.y, k: x.k, ...(x.r ? { r: x.r } : {}), u: x.u, ...(x.l ? { l: 1 } : {}), ...(x.doi && !x.id.startsWith('doi:') ? { o: x.doi } : {}), ...(sujets(x).length ? { s: sujets(x) } : {}), ...(entre(x) ? { e: entre(x) } : {}),
       ...(x.c ? { c: x.c } : {}), f: x.fort, ...(x.th.length ? { th: x.th } : {}), ...(x.oe.length ? { oe: x.oe } : {}), ...(x.no.length ? { no: x.no.map(e => e[0]) } : {}) }))
   };
   writeFileSync('etudes/catalogue.json', JSON.stringify(out));
@@ -335,6 +367,7 @@ function construit() {
 /* ── 4. LA PAGE : ce qui se lit sans script ───────────────────────────
    Les gabarits sont ceux de la page elle-même (etudes/etudes.js), exécutés
    ici : rien n'est écrit deux fois. */
+const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 function page(c) {
   const f = 'etudes-sur-marx.html';
   new Function(readFileSync('etudes/etudes.js', 'utf8'))();
@@ -356,18 +389,57 @@ function page(c) {
   pose('BORNES', [['etDe', G.DEB, 'À partir de'], ['etA', fin, 'Jusqu’à']].map(([id, v, l]) => `<input type="range" id="${id}" min="${G.DEB}" max="${fin}" value="${v}" aria-label="${l}">`).join(''));
   pose('AXE', G.axe(fin));
   pose('THEMES', G.themes(c, forts, fin));
-  pose('TYPES', G.options(Object.entries(c.types).map(([id, t]) => ({ id, t })), n('k'), 'Type'));
+pose('TYPES', G.onglets(c.types, n('k'), forts.length));
   pose('OEUVRES', G.options(c.oeuvres, n('oe'), 'Œuvre'));
   const sansArticle = k => c.noms[k].replace(/^(La|Les|Le) /, '');
   pose('NOTIONS', G.options(Object.keys(c.noms).filter(k => c.notions[k].n).sort((a, b) => sansArticle(a).localeCompare(sansArticle(b), 'fr')).map(k => ({ id: k, t: c.noms[k] })), Object.fromEntries(Object.entries(c.notions).map(([k, v]) => [k, v.n])), 'Notion'));
   pose('VOISINES', G.NF(c.etudes.length - forts.length));
   pose('LISTE', G.liste(forts.slice(0, 30), c, 'recent'));
   pose('DATE', `Relevé de ${mois}.`.replace('de a', 'd’a').replace('de o', 'd’o'));
+  /* ── Ce qui se cite : les chiffres, les questions, les données structurées.
+     Tout est compté ici ; la page n'affirme rien que le catalogue ne porte. */
+  const rang = (f, k) => { const m = new Map(); forts.forEach(x => f(x).forEach(v => m.set(v, (m.get(v) || 0) + 1))); return [...m].sort((a, b) => b[1] - a[1] || String(a[0]).localeCompare(String(b[0]), 'fr')).slice(0, k); };
+  const citees = [...forts].sort((a, b) => (b.c || 0) - (a.c || 0)).slice(0, 8);
+  const auteurs = rang(x => x.a, 8), revues = rang(x => x.r && /article|recension/.test(x.k) ? [x.r] : [], 8);
+  const q = t => '#q=' + encodeURIComponent(t), li = (h, t, v) => `<li><a href="${h}">${esc(t)}</a><i>${v}</i></li>`;
+  const col = (t, l) => `<div><h3>${t}</h3><ol>${l.join('')}</ol></div>`;
+  pose('CHIFFRES', `<div class="et-cols">${col('Les plus citées', citees.map(x => `<li><a href="${esc(x.u)}" data-f="${esc(x.id)}">${esc(x.t.split(' : ')[0])}</a><span>${esc(x.a[0])}, ${x.y}</span><i>${G.NF(x.c)}</i></li>`))}`
+    + col('Les auteurs les plus présents', auteurs.map(([t, v]) => li(q(t), t, v))) + col('Les revues', revues.map(([t, v]) => li(q(t), t, v))) + '</div>');
+  const parAn = rang(x => [x.y], 1)[0], dec = d => forts.filter(x => x.y >= d && x.y < d + 10).length, liste = l => l.slice(0, -1).join(', ') + ' et ' + l[l.length - 1];
+  const faq = [
+    ['Où lire gratuitement des études sur Marx ?', `${G.NF(libres)} des ${G.NF(forts.length)} études de ce catalogue se lisent gratuitement en ligne. Elles sont déposées sur HAL, l’archive ouverte de la recherche française, numérisées par Persée, ou ouvertes par les revues sur Cairn, OpenEdition et Érudit. La case « Accès libre » ne garde que celles-là, et chaque fiche mène au texte.`],
+    ['Quelles sont les études sur Marx les plus citées en français ?', `D’après OpenAlex, ce sont ${liste(citees.slice(0, 5).map(x => `<i>${esc(x.t.split(' : ')[0])}</i> de ${esc(x.a[0])} (${x.y})`))}.`],
+    ['Quelles revues françaises publient sur Marx ?', `<i>${esc(revues[0][0])}</i> vient largement en tête, avec ${revues[0][1]} textes relevés ici. Suivent ${liste(revues.slice(1, 6).map(([t, v]) => `<i>${esc(t)}</i> (${v})`))}.`],
+    ['Quand a-t-on le plus écrit sur Marx en France ?', `L’année la plus fournie est ${parAn[0]}, avec ${parAn[1]} études${parAn[0] === 2018 ? ', celle du bicentenaire de sa naissance' : ''}. Un premier sommet date des années 1970 (${dec(1970)} études), suivi d’un recul dans les années 1990 (${dec(1990)}), après la chute du Mur. Les périodes anciennes sont un peu sous-estimées, parce que beaucoup d’articles n’ont pas été numérisés.`],
+    ['Par quoi commencer pour comprendre Marx ?', `Par ses textes plutôt que par les commentaires. Lire Marx les donne en intégralité dans sa <a href="/oeuvres/bibliotheque">bibliothèque</a>, explique ses notions dans <a href="/glossaire/">l’abécédaire</a>, et présente sa vie et ses idées sur la page <a href="/karl-marx">Karl Marx</a>. Les études servent ensuite à approfondir une question.`],
+    ['Comment ce catalogue est-il tenu à jour ?', `Il est relevé de nouveau chaque semaine dans le catalogue de la BnF, HAL, Crossref et OpenAlex. Dernier relevé : ${new Date(c.le + 'T12:00:00Z').toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })}. Les données se téléchargent en <a href="/etudes/etudes-sur-marx.csv" download>CSV</a>.`]
+  ];
+  pose('FAQ', faq.map(([t, r]) => `<details><summary>${t}</summary><p>${r}</p></details>`).join(''));
+  const U = 'https://liremarx.com/etudes-sur-marx', desc = `Plus de ${G.NF(Math.floor(forts.length / 100) * 100)} études sur Karl Marx en français : articles, livres et thèses par thème, auteur et année, dont ${G.NF(libres)} en accès libre. Mis à jour chaque semaine.`.replace(/\u00a0/g, ' ');
+  const nu = t => t.replace(/<[^>]+>/g, ''), org = { '@id': 'https://liremarx.com/#organisation' };
+  const ld = [
+    { '@context': 'https://schema.org', '@type': 'CollectionPage', '@id': U, url: U, name: 'Les études sur Marx', description: desc, inLanguage: 'fr', dateModified: c.le, isPartOf: org, publisher: org,
+      about: { '@type': 'Person', name: 'Karl Marx', sameAs: 'https://www.wikidata.org/wiki/Q9061' },
+      mainEntity: { '@type': 'ItemList', name: 'Les études sur Marx les plus citées en français', numberOfItems: citees.length, itemListElement: citees.map((x, i) => ({ '@type': 'ListItem', position: i + 1,
+        item: { '@type': x.k === 'livre' ? 'Book' : 'ScholarlyArticle', name: x.t, author: x.a.map(a => ({ '@type': 'Person', name: a })), datePublished: String(x.y), url: x.u } })) } },
+    { '@context': 'https://schema.org', '@type': 'Dataset', name: 'Études sur Karl Marx en français', url: U, inLanguage: 'fr', isAccessibleForFree: true, creator: org, dateModified: c.le,
+      description: `Références de ${forts.length} études en français sur Karl Marx et le marxisme, parues de ${Math.min(...forts.map(x => x.y))} à aujourd’hui : titre, auteurs, année, type, revue ou éditeur, lien, accès libre, citations et thèmes.`,
+      temporalCoverage: `${Math.min(...forts.map(x => x.y))}/..`, keywords: ['Karl Marx', 'marxisme', 'bibliographie', 'philosophie', 'économie politique'],
+      isBasedOn: ['https://catalogue.bnf.fr/', 'https://hal.science/', 'https://www.crossref.org/', 'https://openalex.org/'],
+      distribution: { '@type': 'DataDownload', encodingFormat: 'text/csv', contentUrl: 'https://liremarx.com/etudes/etudes-sur-marx.csv' } },
+    { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [{ '@type': 'ListItem', position: 1, name: 'Lire Marx', item: 'https://liremarx.com/' }, { '@type': 'ListItem', position: 2, name: 'Études sur Marx' }] },
+    { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: faq.map(([t, r]) => ({ '@type': 'Question', name: t, acceptedAnswer: { '@type': 'Answer', text: nu(r) } })) }
+  ];
+  pose('LD', '\n' + ld.map(x => `<script type="application/ld+json">\n${JSON.stringify(x, null, 1).replace(/</g, '\\u003c')}\n</script>`).join('\n') + '\n');
+  src = src.replace(/(<meta (?:name="description"|property="og:description") content=")[^"]*"/g, (m, a) => a + esc(desc) + '"');
+  const champ = v => /[",\n;]/.test(v = String(v ?? '')) ? '"' + v.replace(/"/g, '""') + '"' : v;
+  writeFileSync('etudes/etudes-sur-marx.csv', '\ufeff' + [['titre', 'auteurs', 'annee', 'type', 'revue_ou_editeur', 'lien', 'acces_libre', 'doi', 'citations', 'themes'],
+    ...forts.map(x => [x.t, x.a.join(' ; '), x.y, c.types[x.k], x.r, x.u, x.l ? 'oui' : 'non', x.id.startsWith('doi:') ? x.id.slice(4) : x.o, x.c || 0, x.th.map(t => c.themes.find(e => e.id === t).t).join(' ; ')])].map(l => l.map(champ).join(',')).join('\n') + '\n');
   for (const a of ['etudes/catalogue.json', 'etudes/etudes.js', 'etudes/etudes.css'])
     src = src.replace(new RegExp(`/${a.replace('.', '\\.')}(\\?v=\\w+)?`, 'g'), `/${a}?v=${createHash('sha1').update(readFileSync(a)).digest('hex').slice(0, 8)}`);
   writeFileSync(f, src);
   console.log(f + ' : inscrite');
 }
 
-if (process.argv[2] !== 'build') await releve();
+if (ARGS[0] !== 'build') await releve();
 page(construit());
