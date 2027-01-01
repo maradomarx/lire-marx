@@ -281,6 +281,10 @@ function construit() {
   const brut = JSON.parse(readFileSync(f, 'utf8'));
   const an = +brut.le.slice(0, 4);
   const hors = new Set(MAIN.exclure);
+  /* Les réponses arrivent dans un ordre variable : sans ce tri, le choix entre
+     deux doublons changeait d'un relevé à l'autre et créait de fausses nouveautés. */
+  const ordre = (l, c) => l.sort((a, b) => (c(a) < c(b) ? -1 : c(a) > c(b) ? 1 : 0));
+  ordre(brut.hal, x => x.halId_s); ordre(brut.bnf, x => x.u); ordre(brut.cr, x => x.DOI.toLowerCase()); ordre(brut.oa, x => x.id);
   const lus = [...brut.hal.map(deHal), ...brut.bnf.map(deBnf).filter(Boolean), ...brut.cr.map(deCr), ...brut.oa.filter(x => x.title && !x.is_retracted).map(deOa), ...MAIN.ajouter.map(x => ({ mots: [], c: 0, doi: '', ...x }))];
   /* On garde : Marx ou le marxisme dans le titre (fort 2), ou dans les
      mots-clés (fort 1). Le résumé ne suffit pas : essayé avec trois mentions au
@@ -343,9 +347,10 @@ function construit() {
   const nb = (liste, champ) => Object.fromEntries(liste.map(([id]) => [id, cat.filter(x => x[champ].includes(id)).length]));
   /* la date d'entrée au catalogue : ce qui est nouveau se voit, et se filtre */
   const avant = existsSync('etudes/catalogue.json') ? JSON.parse(readFileSync('etudes/catalogue.json', 'utf8')) : { etudes: [] };
-  const entree = new Map(avant.etudes.map(x => [x.id, x.e || ''])), memeJour = avant.etudes.length < 3000;
+  const sceau = x => norm(x.t).replace(/[^a-z0-9]/g, '').slice(0, 50) + '|' + norm(x.a[0]);
+  const entree = new Map(avant.etudes.flatMap(x => [[x.id, x.e || ''], [sceau(x), x.e || '']])), memeJour = avant.etudes.length < 3000;
   if (avant.etudes.length && cat.length < avant.etudes.length * .95) throw new Error(`Catalogue réduit de ${avant.etudes.length} à ${cat.length} : abandon`);
-  const entre = x => entree.has(x.id) ? entree.get(x.id) : memeJour || ARGS.includes('--sans-date') ? '' : brut.le;
+  const entre = x => entree.has(x.id) ? entree.get(x.id) : entree.has(sceau(x)) ? entree.get(sceau(x)) : memeJour || ARGS.includes('--sans-date') ? '' : brut.le;
   const sujets = x => x.id.startsWith('bnf:') || x.bnf ? [...new Set(x.mots.map(m => m.split(' -- ').slice(0, 2).join(', ')))].slice(0, 6) : [];
   const out = {
     _: 'DÉRIVÉ par tools/etudes.mjs depuis HAL, le catalogue général de la BnF (Licence ouverte), Crossref et OpenAlex. Ne pas éditer à la main : voir etudes/main.json.',
