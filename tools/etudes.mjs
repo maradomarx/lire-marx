@@ -14,12 +14,17 @@
 
    LES DEUX SOURCES
      HAL       tout ce qui est en français et nomme Marx ou le marxisme.
+     BnF       le catalogue général (API SRU) : les LIVRES, et surtout ceux
+               d'avant 2000. HAL n'existe que depuis 2001 : sans la BnF et
+               Persée, la page montrait dix fois trop peu d'études des années
+               1970 et 1980.
+     Crossref  les revues numérisées de Persée, Cairn, OpenEdition et Érudit.
      OpenAlex  sans clé, la première page de chaque requête seulement, donc
                les plus citées. Avec une clé gratuite, tout :
                OPENALEX_API_KEY=… node tools/etudes.mjs
                La clé ne se commite jamais.
    ═══════════════════════════════════════════════════════════════════ */
-import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync, mkdirSync, statSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
@@ -62,34 +67,76 @@ async function releveOpenAlex(mots) {
     if (!c) return out;
   }
 }
+/* La BnF : le titre, ou le SUJET attribué par un bibliothécaire. */
+async function releveBnf() {
+  const sujets = ['bib.title all "marx"', 'bib.title any "marxisme marxiste marxistes marxien marxienne"', 'bib.subject all "marx karl"', 'bib.subject all "marxisme"'];
+  /* Chaque lot est gardé une semaine sur disque : un relevé interrompu reprend
+     où il en était. */
+  const dir = join(CACHE, 'bnf'); mkdirSync(dir, { recursive: true });
+  const lot = async (q, d) => {
+    const f = join(dir, createHash('sha1').update(q).digest('hex').slice(0, 8) + '-' + d + '.xml');
+    if (existsSync(f) && Date.now() - statSync(f).mtimeMs < 6048e5) return readFileSync(f, 'utf8');
+    for (let n = 0; ; n++) try {
+      const r = await fetch('https://catalogue.bnf.fr/api/SRU?' + new URLSearchParams({ version: '1.2', operation: 'searchRetrieve', recordSchema: 'dublincore', maximumRecords: 100, startRecord: d,
+        query: `${q} and bib.language all "fre" and bib.doctype any "a"` }), { signal: AbortSignal.timeout(45000) });
+      const t = await r.text();
+      if (!r.ok || !/numberOfRecords>\d/.test(t)) throw new Error('BnF ' + r.status);
+      writeFileSync(f, t); return t;
+    } catch (e) { if (n === 5) throw e; await new Promise(r => setTimeout(r, 2000 * (n + 1))); }
+  };
+  /* la BnF est lente : des lots de cent, trois à la fois, sans la bousculer */
+  const textes = await Promise.all(sujets.map(q => lot(q, 1))), file = [];
+  textes.forEach((t, i) => { const n = +(t.match(/numberOfRecords>(\d+)/) || [])[1] || 0; for (let d = 101; d <= n; d += 100) file.push([sujets[i], d]); });
+  console.log(`BnF : ${file.length + 4} lots`);
+  await Promise.all([1, 2, 3].map(async () => { while (file.length) { const [q, d] = file.shift(); textes.push(await lot(q, d)); } }));
+  const xml = textes.join('');
+  const vus = new Map();
+  for (const m of xml.matchAll(/<oai_dc:dc[^>]*>([^]*?)<\/oai_dc:dc>/g)) {
+    const tous = b => [...m[1].matchAll(new RegExp(`<dc:${b}[^>]*>([^]*?)</dc:${b}>`, 'g'))].map(e => e[1].trim());
+    const u = tous('identifier').find(x => x.includes('/ark:/')); if (!u) continue;
+    vus.set(u, { u: u.replace('http:', 'https:'), t: tous('title')[0] || '', a: tous('creator'), co: tous('contributor'), y: tous('date')[0] || '', e: tous('publisher')[0] || '', s: tous('subject'), k: tous('type').join(' ') });
+  }
+  return [...vus.values()];
+}
+async function releveCrossref() {
+  const mots = ['marx', 'marxisme', 'marxiste', 'marxien'], out = [];
+  for (const [prefixe, nom] of [['10.3406', 'persee'], ['10.3917', 'cairn'], ['10.4000', 'openedition'], ['10.7202', 'erudit']]) {
+    const d = await Promise.all(mots.map(t => json('https://api.crossref.org/works?' + new URLSearchParams({ 'query.title': t, filter: 'prefix:' + prefixe, rows: 1000, select: 'DOI,title,subtitle,issued,type,author,container-title' }))));
+    out.push(...[...new Map(d.flatMap(x => x.message.items).map(x => [x.DOI, x])).values()].filter(x => /marx/i.test((x.title || []).join(' '))).map(x => ({ ...x, nom })));
+  }
+  return out;
+}
 async function releve() {
   mkdirSync(CACHE, { recursive: true });
-  const [hal, oa1, oa2] = await Promise.all([releveHal(), releveOpenAlex('marx'), releveOpenAlex('marxisme|marxiste|marxistes|marxien|marxienne')]);
-  writeFileSync(join(CACHE, 'releve.json'), JSON.stringify({ le: new Date().toISOString().slice(0, 10), hal, oa: [...oa1, ...oa2] }));
-  console.log(`relevé : HAL ${hal.length}, OpenAlex ${oa1.length + oa2.length}${CLE ? '' : ' (sans clé : les plus citées)'}`);
+  const [bnf, cr, hal, oa1, oa2] = await Promise.all([releveBnf(), releveCrossref(), releveHal(), releveOpenAlex('marx'), releveOpenAlex('marxisme|marxiste|marxistes|marxien|marxienne')]);
+  writeFileSync(join(CACHE, 'releve.json'), JSON.stringify({ le: new Date().toISOString().slice(0, 10), bnf, cr, hal, oa: [...oa1, ...oa2] }));
+  console.log(`relevé : BnF ${bnf.length}, Crossref ${cr.length}, HAL ${hal.length}, OpenAlex ${oa1.length + oa2.length}${CLE ? '' : ' (sans clé : les plus citées)'}`);
 }
 
 /* ── 2. LE TRI ────────────────────────────────────────────────────── */
 const ENT = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', laquo: '«', raquo: '»', rsquo: '’', eacute: 'é', egrave: 'è', agrave: 'à' };
 const net = s => String(s || '').replace(/<[^>]+>/g, '').replace(/&#(\d+);/g, (m, n) => String.fromCodePoint(+n))
-  .replace(/&(\w+);/g, (m, n) => ENT[n] || m).replace(/\s+/g, ' ').trim().replace(/\s*\.$/, '');
+  .replace(/&(\w+);/g, (m, n) => ENT[n] || m).replace(/\s+/g, ' ').replace(/ ([,.])(?= )/g, '$1').trim().replace(/\s*\.$/, '');
 const norm = s => net(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[’‘ʼ]/g, "'").replace(/[‐‑–—]/g, '-');
 /* LES AUTRES MARX. On les efface du texte avant de chercher le nôtre : un
    titre qui nomme William ET Karl garde Karl. Eleanor, Jenny et Laura restent,
    elles sont du sujet. */
-const AUTRES = /\b(william|leo|wilhelm|roger|jacques|ive|magdeleine|harpo|groucho|chico|zeppo|bernhard|alfred|laurene|jean|werner|gary|thierry|patrick|claude-roger|robert|adolf|adolph|axel|erich|simone|henri|claude|richard|burle|freres|brothers)\s+marx\b|\bmarx\s+brothers\b|\bburle[\s-]marx\b|\bmarx,?\s+(william|leo|roger)\b|\b(generateurs?|generators?|banc|circuit) (de |impulsionnels? de )?marx\b|\bmarx (generators?|bank)\b/g;
+const AUTRES = /\b(william|leo|wilhelm|roger|jacques|ive|magdeleine|harpo|groucho|chico|zeppo|bernhard|alfred|laurene|jean|werner|gary|thierry|patrick|robert|adolf|adolph|axel|erich|simone|henri|claude|richard|burle|herbert|daniel|michel|joseph|julius|jacob|jakob|samuel|rudolf|anne|louis|pierre|paul|andre|max|alexandre|albert|fritz|marc|nicolas|philippe|otto|hans|ernest|emile|eugene|charles|victor|maurice|georges|rene|lazare|moise|isaac|abraham|david|mme|veuve|m\.|mlle|dr|freres|brothers|famille|collection|galerie|raymond|gerard|francois|friedrich|josef|sylvain|edouard|adrien|leon|armand|ferdinand|gustave|jules|guillaume|antoine|ludwig|cyrille|catherine|claire|sophie|marie|helene|jeanne|elisabeth|nicole|cottin|gaston|edgard?|frederic|emmanuel|leclercq|lisa|mad|wolff|barbara|berger|street|norbert|roland|liliane|henry|geo\.|claudie|financiers|easy|sweet|daily|docteur)[\s.-]+(\w\.\s*)?marx\b(?! et engels)|\b[a-jl-z]\.\s?(-?[a-z]\.\s?)?marx\b(?! et engels)|\bmarx[\s-]+(brothers|dormoy|scouras|werke)\b|\bmarx,?\s+(william|leo|roger|claude|jean|[a-df-z]\.)|\b(generateurs?|generators?|banc|circuit) (de |impulsionnels? de )?marx\b|\bmarx (generators?|bank)\b/g;
 const MARX = /\bmarx(?:'s|s)?\b|\b(?:\w+-)?marxi(?:sme|ste|en|enne|sm|st|an)s?\b|\bmarxolog/;
 /* Le titre le nomme en personne (ou Engels avec lui) : c'est ce qu'exige un bloc de notion. */
 const nomme = s => /\bmarx\b|\bmarxien/.test(norm(s).replace(AUTRES, ' '));
 const parle = s => MARX.test(norm(s).replace(AUTRES, ' '));
 
-/* Les deux sources rangent quelques titres anglais en français. */
-const anglais = s => (norm(s).match(/\b(the|of|and|in|on|from|to|an?)\b/g) || []).length >= 2 && !/\b(le|la|les|des|du|et|une?|chez|dans|sur|au|aux)\b/.test(norm(s));
+/* Les sources rangent des titres étrangers en français, et les revues
+   d'OpenEdition publient en plusieurs langues. On compte les petits mots. */
+const MOTS_FR = /\b(le|la|les|des|du|et|une?|chez|dans|sur|au|aux|de|d|l|en|par|pour|est|qui|que|ou|son|sa|ses|ce|cette|avec|entre|a)\b/g;
+const MOTS_X = /\b(the|of|and|in|on|from|to|with|der|die|das|und|von|zur|bei|ein|eine|im|el|los|las|y|del|lo|gli|il|della|dello|nella|e|di|da|do|dos|das|na|no|em|uma?|para|una|con|between|his|as)\b/g;
+const etranger = s => { const t = norm(s).replace(/[()"«»]/g, ' '), x = (t.match(MOTS_X) || []).length, f = (t.match(MOTS_FR) || []).length; return x > f || (x === f && x > 1); };
 
 const TYPES = { article: 'Article', livre: 'Livre', chapitre: 'Chapitre', these: 'Thèse', colloque: 'Communication', recension: 'Compte rendu', autre: 'Autre' };
 const HAL_T = { ART: 'article', ISSUE: 'article', NOTICE: 'chapitre', COUV: 'chapitre', OUV: 'livre', TRAD: 'livre', PROCEEDINGS: 'livre', THESE: 'these', HDR: 'these', MEM: 'these', COMM: 'colloque', POSTER: 'colloque' };
 const OA_T = { article: 'article', review: 'article', editorial: 'article', preprint: 'article', 'book-review': 'recension', book: 'livre', 'book-chapter': 'chapitre', 'reference-entry': 'chapitre', dissertation: 'these', 'conference-paper': 'colloque' };
-const RECENSION = /^\[?(compte[- ]?rendu|recension|review of|lecture critique|note de lecture|a propos de l'ouvrage)|\bcompte[- ]rendu d/;
+const RECENSION = /\b\d{2,4} ?(p\.|pp\.|pages?)(\W|$)|^\[?(compte[- ]?rendu|recension|review of|lecture critique|note de lecture|a propos de l'ouvrage)|\bcompte[- ]rendu d/;
 
 function deHal(x) {
   const t0 = net((x.fr_title_s || x.title_s)[0]), st = net((x.fr_subTitle_s || x.subTitle_s || [])[0]);
@@ -115,6 +162,28 @@ function deOa(x) {
     k: RECENSION.test(norm(x.title)) ? 'recension' : OA_T[x.type] || 'autre', r: ENTREPOT.test(norm(s)) ? '' : net(s).replace(/ eBooks$/, ''),
     u: (libre && x.best_oa_location && x.best_oa_location.landing_page_url) || x.doi || (x.primary_location && x.primary_location.landing_page_url) || x.id,
     l: libre && !(x.best_oa_location && x.best_oa_location.landing_page_url === '') ? 1 : 0, doi: (x.doi || '').replace('https://doi.org/', '').toLowerCase(), mots: [], c: x.cited_by_count || 0, oa: 1 };
+}
+
+/* Une notice de la BnF : « Titre : sous-titre / par X ; trad. Y ». Les textes
+   de Marx et d'Engels eux-mêmes ne sont pas des études : ils sortent. */
+const personne = s => net(s).replace(/\. (Auteur|Éditeur|Directeur|Traducteur|Préfacier|Collaborateur)[^]*$/, '').replace(/\s*\([^)]*\)/g, '').replace(/^([^,]+), (.+)$/, '$2 $1').trim();
+function deBnf(x) {
+  if (/série|électronique.*série/.test(x.k) || x.a.some(a => /^(Marx, Karl|Engels, Friedrich)/.test(a))) return null;
+  let t = net(x.t).split(/ \/ |\/ (?=par )/)[0].replace(/^\[|\]$/g, '').replace(/\s*[(\[][^)\]]*(éd\.|édition|réimpr|tirage)[^)\]]*[)\]][^]*$/i, '')
+    .replace(/[.,]? (Introduction|Préface|Avant-propos|Postface|Avec (une|la)|Traduit|Traduction|Textes? (réunis|choisis))\b[^]*$/, '').replace(/, par \p{Lu}[^]*$/u, '').replace(/\s*\[[^\]]*$/, '').replace(/\.{2,}( \d+)?$/, '').replace(/[\s.,:;]+$/, '').replace(/\s+:/g, ' :');
+  const s = x.s.map(net);
+  return { id: 'bnf:' + x.u.split('/').pop(), t, a: x.a.map(personne), y: +(x.y.match(/1[89]\d\d|20\d\d/) || [])[0],
+    k: /thèse/i.test(x.e) ? 'these' : 'livre', r: net(x.e).replace(/\s*\([^)]*\)?/g, '').replace(/^\[?s\.n\.?\]?$|[\])]+$/g, '').replace(/^(l|d)(es|e|a|')/, m => m.charAt(0).toUpperCase() + m.slice(1)),
+    u: x.u, l: 0, doi: '', mots: s, c: 0, sujet: s.some(e => /^Marx, Karl/.test(e)) };
+}
+const CR_T = { 'journal-article': 'article', 'book-chapter': 'chapitre', book: 'livre', monograph: 'livre', 'edited-book': 'livre', 'proceedings-article': 'colloque' };
+function deCr(x) {
+  const t0 = net(x.title[0]), st = net((x.subtitle || [])[0]), t = st && !norm(t0).includes(norm(st)) ? `${t0} : ${st}` : t0;
+  /* Persée titre ses comptes rendus « Auteur (P.), Titre » ou « Auteur, Titre, année » */
+  const cr = RECENSION.test(norm(t)) || /^[\p{Lu}][\p{L}'’ -]+ \([\p{Lu}][^)]{0,24}\)[.,:\s—–-]/u.test(t) || /, (1[89]|20)\d\d\.?$/.test(t)
+    || (x.nom === 'persee' && /^\S+ [^—–-]{2,40} - \S/.test(t)) || /, (Paris|Bruxelles|Genève|Montréal|Lyon),/.test(t);
+  return { id: 'doi:' + x.DOI.toLowerCase(), t, a: (x.author || []).map(a => net([a.given, a.family || a.name].filter(Boolean).join(' '))), y: ((x.issued || {})['date-parts'] || [[]])[0][0],
+    k: cr ? 'recension' : CR_T[x.type] || 'autre', r: net((x['container-title'] || [])[0]), u: 'https://doi.org/' + x.DOI, l: x.nom === 'persee' ? 1 : 0, doi: x.DOI.toLowerCase(), mots: [], c: 0 };
 }
 
 /* ── 3. LE CLASSEMENT : thèmes, œuvres, notions ───────────────────────
@@ -190,26 +259,31 @@ function construit() {
   const brut = JSON.parse(readFileSync(f, 'utf8'));
   const an = +brut.le.slice(0, 4);
   const hors = new Set(MAIN.exclure);
-  const lus = [...brut.hal.map(deHal), ...brut.oa.filter(x => x.title && !x.is_retracted).map(deOa), ...MAIN.ajouter.map(x => ({ mots: [], c: 0, doi: '', ...x }))];
+  const lus = [...brut.hal.map(deHal), ...brut.bnf.map(deBnf).filter(Boolean), ...brut.cr.map(deCr), ...brut.oa.filter(x => x.title && !x.is_retracted).map(deOa), ...MAIN.ajouter.map(x => ({ mots: [], c: 0, doi: '', ...x }))];
   /* On garde : Marx ou le marxisme dans le titre (fort 2), ou dans les
      mots-clés (fort 1). Le résumé ne suffit pas : essayé avec trois mentions au
      moins, il laissait entrer la fracturation électrique des roches (le
      « générateur de Marx ») et les archives parlementaires de 1830. */
   const gardes = lus.filter(x => {
-    if (hors.has(x.id) || !x.t || !x.y || !x.a.length || anglais(x.t)) return false;
-    x.fort = parle(x.t) ? 2 : parle(x.mots.join(' ; ')) ? 1 : 0;
+    /* avant 1870, un « Marx » est toujours un autre */
+    if (hors.has(x.id) || !x.t || !(x.y >= 1870) || !x.a.length || etranger(x.t)) return false;
+    x.fort = parle(x.t) || x.sujet ? 2 : parle(x.mots.join(' ; ')) ? 1 : 0;
     return x.fort > 0;
   });
   /* Les doublons : même DOI, ou même titre et même premier auteur. HAL passe
      d'abord, et prend à l'autre ce qui lui manque. */
   const vus = new Map(), cat = [];
   for (const x of gardes) {
+    x.t = x.t.replace(/^(chapitre )?(\d{1,2}|[IVX]{1,4})\. (?=\S)/i, '');
     if (MAIN.corriger[x.id]) Object.assign(x, MAIN.corriger[x.id]);
     const nom = norm(x.a[0]).split(/[\s-]+/).pop();
-    const cles = [x.doi && 'd' + x.doi, 't' + norm(x.t).replace(/[^a-z0-9]/g, '').slice(0, 70) + '|' + nom].filter(Boolean);
+    /* un livre et ses rééditions : même auteur, même titre principal */
+    const tige = norm(x.t.split(/ : |\. /)[0]).replace(/[^a-z0-9]/g, '');
+    const cles = [x.doi && 'd' + x.doi, x.k === 'livre' && tige.length > 7 && 'm' + tige + '|' + nom, 't' + norm(x.t).replace(/[^a-z0-9]/g, '').slice(0, 70) + '|' + nom].filter(Boolean);
     const deja = cles.map(c => vus.get(c)).find(Boolean);
     if (deja) {
-      deja.c = Math.max(deja.c, x.c);
+      deja.c = Math.max(deja.c, x.c); deja.fort = Math.max(deja.fort, x.fort);
+      if (deja.k === 'livre' && x.k === 'livre' && x.y < deja.y){ deja.y = x.y; if (x.r) deja.r = x.r; }
       if (!deja.l && x.l) { deja.l = 1; deja.u = x.u; }
       if (!deja.r) deja.r = x.r;
       deja.mots.push(...x.mots);
@@ -242,7 +316,7 @@ function construit() {
   }
   const nb = (liste, champ) => Object.fromEntries(liste.map(([id]) => [id, cat.filter(x => x[champ].includes(id)).length]));
   const out = {
-    _: 'DÉRIVÉ par tools/etudes.mjs depuis HAL (CC0 pour les métadonnées) et OpenAlex (CC0). Ne pas éditer à la main : voir etudes/main.json.',
+    _: 'DÉRIVÉ par tools/etudes.mjs depuis HAL, le catalogue général de la BnF (Licence ouverte), Crossref et OpenAlex. Ne pas éditer à la main : voir etudes/main.json.',
     le: brut.le,
     types: TYPES,
     themes: THEMES.map(([id, t]) => ({ id, t, n: nb(THEMES, 'th')[id] })),
@@ -251,7 +325,7 @@ function construit() {
     /* le nom affiché de la notion, lu dans sa page */
     noms: Object.fromEntries(Object.keys(NOTIONS).map(k => [k, net((readFileSync(`glossaire/${k}.html`, 'utf8').match(/<h1[^>]*>([^]*?)(?:<span|<\/h1>)/) || [])[1])])),
     etudes: cat.map(x => ({ id: x.id, t: x.t, a: x.a.slice(0, 6), ...(x.a.length > 6 ? { pl: 1 } : {}), y: x.y, k: x.k, ...(x.r ? { r: x.r } : {}), u: x.u, ...(x.l ? { l: 1 } : {}),
-      ...(x.c ? { c: x.c } : {}), f: x.fort, th: x.th, oe: x.oe, no: x.no.map(e => e[0]) }))
+      ...(x.c ? { c: x.c } : {}), f: x.fort, ...(x.th.length ? { th: x.th } : {}), ...(x.oe.length ? { oe: x.oe } : {}), ...(x.no.length ? { no: x.no.map(e => e[0]) } : {}) }))
   };
   writeFileSync('etudes/catalogue.json', JSON.stringify(out));
   console.log(`catalogue : ${cat.length} études (${lus.length} notices lues, ${gardes.length} gardées), ${cat.filter(x => x.l).length} en accès libre, sans thème ${cat.filter(x => !x.th.length).length}`);
@@ -265,6 +339,7 @@ function page(c) {
   const f = 'etudes-sur-marx.html';
   new Function(readFileSync('etudes/etudes.js', 'utf8'))();
   const G = globalThis.LM_ETUDES;
+  c = { ...c, etudes: c.etudes.map(x => ({ th: [], oe: [], no: [], ...x })) };
   let src = readFileSync(f, 'utf8');
   const pose = (nom, html) => {
     const d = `<!-- ETUDES:${nom}:DÉBUT -->`, e = `<!-- ETUDES:${nom}:FIN -->`, i = src.indexOf(d), j = src.indexOf(e, i);
@@ -274,15 +349,18 @@ function page(c) {
   const forts = c.etudes.filter(x => x.f === 2), an = +c.le.slice(0, 4), fin = an - (+c.le.slice(5, 7) < 4 ? 1 : 0);
   const n = champ => { const m = {}; forts.forEach(x => [].concat(x[champ]).forEach(v => { m[v] = (m[v] || 0) + 1; })); return m; };
   const mois = new Date(c.le + 'T12:00:00Z').toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
-  pose('COMPTE', `<b>${G.NF(forts.length)} études</b> en français, dont ${G.NF(forts.filter(x => x.l).length)} à lire en accès libre.`);
-  pose('COURBE', G.barres(G.parAn(forts, fin), fin).replace(/data-y="(\d+)" style="/g, (m, y) => `data-y="${y}" style="--i:${y - G.DEB};`));
-  pose('BORNES', ['de', 'a'].map(k => `<input type="range" id="${k === 'de' ? 'etDe' : 'etA'}" min="${G.DEB}" max="${fin}" value="${k === 'de' ? G.DEB : fin}" aria-label="${k === 'de' ? 'À partir de' : 'Jusqu’à'}">`).join(''));
-  pose('AXE', `<span>avant 1960</span><span>1980</span><span>2000</span><span>${fin}</span>`);
-  pose('TIROIRS', G.tiroirs(c, n('th'), forts.length));
-  pose('UNE', G.fiches([...forts].sort((a, b) => (b.c || 0) - (a.c || 0)).slice(0, 5)));
-  pose('TYPES', G.choix(Object.entries(c.types).map(([id, t]) => ({ id, t })), 'k', n('k')));
-  pose('OEUVRES', G.choix(c.oeuvres, 'oe', n('oe')));
-  pose('NOTIONS', '<option value="">Toutes</option>' + Object.keys(c.noms).filter(k => c.notions[k].n).sort((a, b) => c.noms[a].replace(/^(La|Les|Le) /, '').localeCompare(c.noms[b].replace(/^(La|Les|Le) /, ''), 'fr')).map(k => `<option value="${k}">${c.noms[k]} (${c.notions[k].n})</option>`).join(''));
+  const libres = c.etudes.filter(x => x.l && x.f === 2).length;
+  pose('COMPTE', `${G.NF(forts.length)} études en français, de ${Math.min(...forts.map(x => x.y))} à aujourd’hui. ${G.NF(libres)} se lisent en accès libre.`);
+  pose('COURBE', G.barres(G.parAn(forts, fin), fin));
+  pose('REPERES', G.reperes(fin));
+  pose('BORNES', [['etDe', G.DEB, 'À partir de'], ['etA', fin, 'Jusqu’à']].map(([id, v, l]) => `<input type="range" id="${id}" min="${G.DEB}" max="${fin}" value="${v}" aria-label="${l}">`).join(''));
+  pose('AXE', G.axe(fin));
+  pose('THEMES', G.themes(c, forts, fin));
+  pose('TYPES', G.options(Object.entries(c.types).map(([id, t]) => ({ id, t })), n('k'), 'Type'));
+  pose('OEUVRES', G.options(c.oeuvres, n('oe'), 'Œuvre'));
+  const sansArticle = k => c.noms[k].replace(/^(La|Les|Le) /, '');
+  pose('NOTIONS', G.options(Object.keys(c.noms).filter(k => c.notions[k].n).sort((a, b) => sansArticle(a).localeCompare(sansArticle(b), 'fr')).map(k => ({ id: k, t: c.noms[k] })), Object.fromEntries(Object.entries(c.notions).map(([k, v]) => [k, v.n])), 'Notion'));
+  pose('VOISINES', G.NF(c.etudes.length - forts.length));
   pose('LISTE', G.liste(forts.slice(0, 30), c, 'recent'));
   pose('DATE', `Relevé de ${mois}.`.replace('de a', 'd’a').replace('de o', 'd’o'));
   for (const a of ['etudes/catalogue.json', 'etudes/etudes.js', 'etudes/etudes.css'])

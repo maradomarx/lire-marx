@@ -1,6 +1,10 @@
 {
   "_": "LES ARBITRAGES À LA MAIN de /etudes-sur-marx (tools/etudes.mjs). `exclure` : identifiants retirés du catalogue (hors sujet que les règles laissent passer). `ajouter` : références absentes des deux sources, au format du catalogue ({id,t,a,y,k,r,u,l}). `corriger` : champs remplacés, par identifiant (un titre abîmé dans la source). Après une retouche : node tools/etudes.mjs build, puis node tools/gen-seo.mjs.",
-  "exclure": [],
+  "exclure": [
+    "bnf:cb30874503k",
+    "bnf:cb30531765m",
+    "bnf:cb308997779"
+  ],
   "ajouter": [],
   "corriger": {
     "oa:W2033129333": {
